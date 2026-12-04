@@ -13,9 +13,9 @@ Open Policy Agent all let you require lifecycle policies on S3 buckets, but
 creating objects directly in `INTELLIGENT_TIERING` makes lifecycle transition
 rules unnecessary.
 
-&#128161; I've devised **a practical way to enforce the storage class**...every
-time an object is created...by any user...in one bucket or thousands. It's the
-closest thing to changing S3's default storage class!
+&#128240; As of the end of November,&nbsp;2026, AWS lets you [switch an S3 bucket's default storage class](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class) between `STANDARD` and `INTELLIGENT_TIERING`&nbsp;.
+
+This tool is still useful for _enforcing_ an S3 bucket's default storage class, and it's essential if you want objects created in a storage class _other than_ `STANDARD` or `INTELLIGENT_TIERING`&nbsp;.
 
 >&#128274; Software supply chain security is on everyone's mind. This solution
 does not require executable code or dependencies. It creates a resource control
@@ -27,6 +27,8 @@ how to test manually in the AWS Console.
 ## How to Use It
 
 ### Strict Bucket Tag
+
+&#9888; If a bucket is tagged with `cost-s3-require-storage-class-intelligent-tiering`&nbsp;, you must continue to specify the `INTELLIGENT_TIERING` storage class when creating objects, even if you set the bucket's default storage class to `INTELLIGENT_TIERING` using the [new AWS feature](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set). I expect to release an update that relaxes this requirement in December,&nbsp;2026.
 
 `cost-s3-require-storage-class-intelligent-tiering` **&larr; Tag a new S3
 bucket to require Intelligent Tiering** for all new objects.
@@ -69,6 +71,8 @@ Jump to:
 [Testing](#testing)
 
 ### Object Tag Override
+
+&#9888; If a bucket is tagged with `cost-s3-require-storage-class-intelligent-tiering-override-with-object-tag`&nbsp;, you must continue to specify the `INTELLIGENT_TIERING` storage class when creating objects, even if you set the bucket's default storage class to `INTELLIGENT_TIERING` using the [new AWS feature](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set). I am working on an update that relaxes this requirement.
 
 `cost-s3-require-storage-class-intelligent-tiering-override-with-object-tag`
 **&larr; Tag a new S3 bucket to require Intelligent Tiering but permit
@@ -491,6 +495,8 @@ disenroll them, allow `s3:TagResource` but deny removal of the strict and
 permissive bucket tags. Thanks to the RCP, if the bucket tag can't be removed,
 ABAC can't be disabled.
 
+&#9888; The SCP does not prevent changing a bucket's default storage class between `STANDARD` and `INTELLIGENT_TIERING` using the [new AWS feature](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set). I expect to release an update that restricts this privilege, in December,&nbsp;2026.
+
 </details>
 
 ### Multiple Installations
@@ -516,6 +522,8 @@ charge), or even in
 (very low storage price, two-step asynchronous retrieval). Or, perhaps you have
 a bucket whose objects are always frequently-accessed and short-lived, and you
 want to be sure they can only be created in `STANDARD` class.
+
+&#9888; If you create a CloudFormation stack or a Terraform module instance with the storage class set to `STANDARD`&nbsp;, and tag a bucket accordingly, do not set that bucket's default storage class to `INTELLIGENT_TIERING` using the [new AWS feature](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set). Doing so would cause objects to be created in the `INTELLIGENT_TIERING` storage class when no storage class is specified, and this action would be allowed. As of December,&nbsp;2026, there is no way to avoid the inconsistency.
 
 </details>
 
