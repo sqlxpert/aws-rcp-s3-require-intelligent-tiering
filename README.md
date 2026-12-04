@@ -1,7 +1,5 @@
 # Tag S3 Buckets to Require Intelligent Tiering
 
-## Introduction
-
 Starting November&nbsp;29,&nbsp;2026, S3 lets you
 [change](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class)
 a bucket's default storage class from Standard to Intelligent Tiering. This
@@ -14,7 +12,7 @@ Still writing lifecycle policies just to _transition_ S3 objects to Intelligent
 Tiering? By changing the bucket's default storage class or setting the storage
 class explicitly in scripts or code, you'll save the transition charge and
 start the
-[savings countdown](https://aws.amazon.com/blogs/aws/amazon-s3-glacier-is-the-best-place-to-archive-your-data-introducing-the-s3-glacier-instant-retrieval-storage-class/#:~:text=No%20tiering%20charges%20apply,S3%20Intelligent%2DTiering%20storage%20class.)
+[storage savings countdown](https://aws.amazon.com/blogs/aws/amazon-s3-glacier-is-the-best-place-to-archive-your-data-introducing-the-s3-glacier-instant-retrieval-storage-class/#:~:text=No%20tiering%20charges%20apply,S3%20Intelligent%2DTiering%20storage%20class.)
 the moment you _create_ each object!
 
 >&#128274; Software supply chain security is on everyone's mind. This toolkit
@@ -259,7 +257,7 @@ features introduced in 2024 and 2025.
 
       Select "Upload a template file", then select "Choose file" and navigate
       to a locally-saved copy of
-      [cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml](/../../blob/v1.1.0/cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml?raw=true)
+      [cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml](/../../blob/v2.0.0/cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml?raw=true)
       [right-click to save as...].
 
       On the next page, set:
@@ -281,7 +279,7 @@ features introduced in 2024 and 2025.
 
       ```terraform
       module "s3_require_intelligent_tiering" {
-        source = "git::https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git//terraform?ref=v1.1.0"
+        source = "git::https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git//terraform?ref=v2.0.0"
         # Reference a specific version from github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering/releases
         # Check that the release is immutable!
 
@@ -704,7 +702,7 @@ Test the RCP by running:
 
 ```shell
 cd /tmp
-git clone --branch 'v1.1.0' --depth 1 --config 'advice.detachedHead=false' \
+git clone --branch 'v2.0.0' --depth 1 --config 'advice.detachedHead=false' \
   'https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git'
 cd aws-rcp-s3-require-intelligent-tiering/test
 ./test-s3-storage-class-tag-rcp.bash
@@ -736,7 +734,7 @@ of the installation instructions.
 
  4. [Create a CloudFormation stack](https://console.aws.amazon.com/cloudformation/home?#/stacks/create)
     from
-    [test/test-scp-protect-s3-storage-class-tag.yaml](/../../blob/v1.1.0/test/test-scp-protect-s3-storage-class-tag.yaml?raw=true)&nbsp;.
+    [test/test-scp-protect-s3-storage-class-tag.yaml](/../../blob/v2.0.0/test/test-scp-protect-s3-storage-class-tag.yaml?raw=true)&nbsp;.
 
     - Copy and paste the **suggested stack name. Do not change it.** Creating
       more than one stack from this template is not supported.
