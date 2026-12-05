@@ -567,8 +567,8 @@ ABAC can't be disabled.
 
 To support multiple concurrent installations, I have parameterized:
 
-- the required storage class (Leaving `INTELLIGENT_TIERING` unchanged gives a "normal installation"; any other choice is a special case.)
-- all four tag keys
+- the required storage class (Leaving `INTELLIGENT_TIERING` unchanged gives a "normal" installation; any other choice is a special case.)
+- all three tag keys
 - the name suffix for the RCP and SCP (It's the CloudFormation stack name, or
   the `rcp_scp_name_suffix` variable in the Terraform module.)
 
@@ -597,9 +597,9 @@ please get in touch. This is part of what I do for a living.
 
 #### Specify the Storage Class in Code
 
-Before applying either the strict or permissive bucket tag to an exiting S3
+Before applying either the strict or permissive bucket tag to an existing S3
 bucket, be sure that all object creation workflows have been updated to specify
-the required storage class (unless all four
+the required storage class (unless all three
 [How to Use It](#how-to-use-it)
 steps will be completed). Some workflows might not be under your control!
 
