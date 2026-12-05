@@ -13,10 +13,10 @@
 !**/LICENSE*.md
 !**/README.md
 
-!cloudformation
+!cloudformation/
 !cloudformation/*.yaml
 
-!terraform*
+!terraform*/
 !terraform*/LICENSE*.md
 !terraform*/README.md
 !terraform*/*.hcl
