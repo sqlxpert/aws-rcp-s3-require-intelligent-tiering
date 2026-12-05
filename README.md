@@ -446,8 +446,8 @@ features introduced in 2024 and 2025.
     [condition key](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazons3.html#amazons3-policy-keys)
     for checking a bucket's ABAC status, but a bucket tag condition passes only
     if ABAC is enabled.)
- 6. **Before setting a bucket's default storage class, you must remove the
-    bucket tag** if the required storage class is `INTELLIGENT_TIERING` or
+ 6. **Before setting the default storage class, you must remove the bucket
+    tag** if the required storage class is `INTELLIGENT_TIERING` or
     `STANDARD`&nbsp;. Linking the default storage class setting and a bucket
     tag in this way allows delegating permission to change the default storage
     class from `STANDARD` to `INTELLIGENT_TIERING` without necessarily
