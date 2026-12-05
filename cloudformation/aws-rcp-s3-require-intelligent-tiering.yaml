@@ -273,8 +273,9 @@ Conditions:
     - !Equals [ !Ref EnableRcp, "true" ]
     - !Not [ !Equals [ !Join [ "", !Ref RcpTargetIds ], "" ] ]
 
-  RequireS3StorageClassStandard:
-    !Equals [ !Ref RequireS3StorageClass, "STANDARD" ]
+  RequireS3StorageClassIntelligentTieringOrStandard: !Or
+    - !Equals [ !Ref RequireS3StorageClass, "INTELLIGENT_TIERING" ]
+    - !Equals [ !Ref RequireS3StorageClass, "STANDARD" ]
 
   ScpPrincipalConditionNotBlank:
     !Not [ !Equals [ !Ref ScpPrincipalCondition, "" ] ]
@@ -301,7 +302,7 @@ Resources:
       Description: !Sub >-
         S3 bucket with ABAC enabled, tagged '${S3BucketTagKeyStrict}': Require
         that all objects be created in ${RequireS3StorageClass} storage class,
-        forbid disabling ABAC.
+        forbid disabling ABAC, forbid changing default storage class.
         If tagged '${S3BucketTagKeyPermissive}': Override storage class by
         tagging an object '${S3ObjectTagKeyOverrideBucketTag}' on creation.
         GPLv3, Copyright Paul Marcelin. github.com/sqlxpert
@@ -325,7 +326,7 @@ Resources:
                 "Action": "s3:PutObject",
                 "Resource": "*",
                 "Condition": {
-                  "Null": {${AllowImplicitStandardStorageClass}
+                  "Null": {${AllowDefaultStorageClass}
                     "s3:BucketTag/${S3BucketTagKeyStrict}": "false",
                     "s3:BucketTag/${S3BucketTagKeyPermissive}": "true"
                   },
@@ -341,7 +342,7 @@ Resources:
                 "Action": "s3:PutObject",
                 "Resource": "*",
                 "Condition": {
-                  "Null": {${AllowImplicitStandardStorageClass}
+                  "Null": {${AllowDefaultStorageClass}
                     "s3:BucketTag/${S3BucketTagKeyPermissive}": "false"
                   },
                   "StringNotEquals": {
@@ -365,10 +366,13 @@ Resources:
                 }
               },
               {
-                "Sid": "S3BucketForbidDisablingAbacTag1",
+                "Sid": "S3BucketForbidDisablingAbacChangingDefaultStorageClassTag1",
                 "Effect": "Deny",
                 "Principal": "*",
-                "Action": "s3:PutBucketAbac",
+                "Action": [
+                  "s3:PutBucketAbac",
+                  "s3:PutBucketDefaultStorageClass"
+                ],
                 "Resource": "*",
                 "Condition": {
                   "Null": {
@@ -377,10 +381,13 @@ Resources:
                 }
               },
               {
-                "Sid": "S3BucketForbidDisablingAbacTag2",
+                "Sid": "S3BucketForbidDisablingAbacChangingDefaultStorageClassTag2",
                 "Effect": "Deny",
                 "Principal": "*",
-                "Action": "s3:PutBucketAbac",
+                "Action": [
+                  "s3:PutBucketAbac",
+                  "s3:PutBucketDefaultStorageClass"
+                ],
                 "Resource": "*",
                 "Condition": {
                   "Null": {
@@ -391,24 +398,26 @@ Resources:
             ]
           }
         # If the x-amz-storage-class header was not in the PutObject request,
-        # S3 will not supply "x-amz-storage-class: STANDARD" before policy
-        # evaluation.
+        # S3 will not supply "x-amz-storage-class: INTELLIGENT_TIERING" or
+        # "x-amz-storage-class: STANDARD" (from the bucket's default storage
+        # class) before policy evaluation.
         #
         # The StringNotEquals operator returns true if the condition key is
         # missing.
         #
-        # If the required storage class is STANDARD and there was no storage
-        # class header in the PutObject request (STANDARD, implicitly), do not
-        # Deny the request. Continue evaluating conditions only if there was an
-        # explicit storage class in the request.
+        # If the required storage class is INTELLIGENT_TIERING or STANDARD and
+        # there was no storage class header in the PutObject request (the
+        # bucket's default storage class applies), do not Deny the request.
+        # Continue evaluating conditions only if there was an explicit storage
+        # class in the request.
         #
-        - AllowImplicitStandardStorageClass: !If
-            - RequireS3StorageClassStandard
+        -
+          AllowDefaultStorageClass: !If
+            - RequireS3StorageClassIntelligentTieringOrStandard
             - |
 
                 "s3:x-amz-storage-class": "false",
             - ""
-
 
   ScpS3BucketRestrictTagAndAbacChanges:
     Type: AWS::Organizations::Policy
