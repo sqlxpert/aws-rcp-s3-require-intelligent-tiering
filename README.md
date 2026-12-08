@@ -346,23 +346,24 @@ features introduced in 2024 and 2025.
     with full S3 permissions.
 
  6. [Create](https://console.aws.amazon.com/s3/bucket/create)
-    2&nbsp;"general purpose" S3 buckets. While creating the second bucket,
-    under "Tags - optional", click "Add new tag" and tag the bucket as
-    indicated.
+    2&nbsp;"general purpose" S3 buckets.
 
-    ||Bucket tag|
-    |:---:|:---|
-    |1|_No bucket tag_|
-    |2|`cost-s3-require-storage-class-intelligent-tiering`|
+    While creating the second bucket,
+
+    - Under "Tags - optional", click "Add new tag" and tag the bucket as
+      indicated
+    - Under "Default storage class", select Intelligent Tiering
+
+    ||Bucket tag|Default storage class|
+    |:---:|:---|:---|
+    |1|_No bucket tag_|_No change_ (Standard)|
+    |2|`cost-s3-require-storage-class-intelligent-tiering`|Intelligent Tiering|
 
  7. In the list of
     [buckets](https://console.aws.amazon.com/s3/buckets),
     select each bucket in turn and open the "Properties" tab. Under "Bucket
     ABAC", click "Edit" and **enable ABAC**. Do this for both buckets, for
     meaningful testing.
-
-    For the tagged bucket only, under "Default storage class", click "Edit" and
-    **set the default storage class to Intelligent Tiering.**
 
  8. Try to create 3&nbsp;objects in each bucket. The table shows the expected
     result for every bucket tag + storage class combination.
@@ -385,14 +386,28 @@ features introduced in 2024 and 2025.
 
     I recommend using
     [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home).
-    The AWS CLI is pre-installed, AWS keeps it up-to-date for you, and there is
-    no need to obtain AWS credentials, whether long- or hopefully short-lived,
-    on your local computer.
+    The AWS CLI is pre-installed, and there is no need to obtain AWS
+    credentials, whether long- or hopefully short-lived, on your local
+    computer.
+
+    AWS keeps the CLI keeps it up-to-date for you, more or less. Even in
+    CloudShell, it's a good idea to run:
+
+    ```shell
+    sudo aws update
+
+    ```
+
+    Now, create a test file...
 
     ```shell
     cd /tmp
     echo 'Test data' > test.txt
+
     ```
+
+    ...and try copying it to your test S3 bucket, with variou storage class
+    settings...
 
     ```shell
     read -p 'Next S3 bucket: ' -e -r S3_BUCKET_NAME
