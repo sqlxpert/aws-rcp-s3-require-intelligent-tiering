@@ -400,7 +400,7 @@ printf '\n'
 printf '==============================================================================\n'
 printf 'T07 Create and delete a STANDARD-class object with the override tag in the\n'
 printf '    bucket tagged with the strict tag.\n'
-printf '    Then, repeat for a default-class object.\n'
+printf '    Then, if the storage class is not INTELLIGENT_TIERING , repeat for default class.\n'
 printf '==============================================================================\n'
 printf '\n'
 s3_bucket_name="tag-${s3_bucket_name_suffix}"
@@ -412,17 +412,21 @@ aws s3api put-object \
   --storage-class 'STANDARD' \
   --tagging "${s3_object_tag_key_override_bucket_tag}=" \
   --query 'ETag' --output text
-echo
-aws s3 rm "${s3_object_uri}"
-s3_object_key='default.txt'
-s3_object_uri="s3://${s3_bucket_name}/${s3_object_key}"
-aws s3api put-object \
-  --body test.txt --bucket "${s3_bucket_name}" --key "${s3_object_key}" \
-  --tagging "${s3_object_tag_key_override_bucket_tag}=" \
-  --query 'ETag' --output text
-echo
-aws s3 rm "${s3_object_uri}"
 set +o xtrace
+aws s3 rm "${s3_object_uri}"
+if [ "${s3_storage_class}" != 'INTELLIGENT_TIERING' ]; then
+  s3_object_key='default.txt'
+  s3_object_uri="s3://${s3_bucket_name}/${s3_object_key}"
+  set -o xtrace
+  echo
+  aws s3api put-object \
+    --body test.txt --bucket "${s3_bucket_name}" --key "${s3_object_key}" \
+    --tagging "${s3_object_tag_key_override_bucket_tag}=" \
+    --query 'ETag' --output text
+  echo
+  aws s3 rm "${s3_object_uri}"
+  set +o xtrace
+fi
 
 printf '\n'
 printf '\n'
