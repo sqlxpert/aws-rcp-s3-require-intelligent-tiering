@@ -408,7 +408,7 @@ features introduced in 2024 and 2025.
 
     ```
 
-    ...and try copying it to your test S3 bucket, with variou storage class
+    ...and try copying it to your test buckets, with various storage class
     settings...
 
     ```shell
