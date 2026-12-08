@@ -318,7 +318,26 @@ done
 printf '\n'
 printf '\n'
 printf '==============================================================================\n'
-printf 'T04 Create, overwrite and delete a STANDARD-class object with the override tag\n'
+printf 'T04 Create and delete a default-class object in each of the 3 tagged buckets\n'
+printf '    if storage class is INTELLIGENT_TIERING\n'
+printf '==============================================================================\n'
+if [ "${s3_storage_class}" = 'INTELLIGENT_TIERING' ]; then
+  for s3_bucket_name_prefix in 'tag' 'override-tag' 'both-tags'
+  do
+    s3_object_uri="s3://${s3_bucket_name_prefix}-${s3_bucket_name_suffix}/default.txt"
+    printf '\n'
+    set -o xtrace
+    aws s3 cp test.txt "${s3_object_uri}"
+    echo
+    aws s3 rm "${s3_object_uri}"
+    set +o xtrace
+  done
+fi
+
+printf '\n'
+printf '\n'
+printf '==============================================================================\n'
+printf 'T05 Create, overwrite and delete a STANDARD-class object with the override tag\n'
 printf '    in the bucket tagged with the permissive tag\n'
 printf '    and the bucket tagged with both the strict and permissive tags.\n'
 printf '    Then, repeat with a default-class object.\n'
@@ -365,7 +384,7 @@ done
 printf '\n'
 printf '\n'
 printf '==============================================================================\n'
-printf 'T05 Disable and then re-enable ABAC for the no-tags bucket\n'
+printf 'T06 Disable and then re-enable ABAC for the no-tags bucket\n'
 printf '==============================================================================\n'
 s3_bucket_name="no-tags-${s3_bucket_name_suffix}"
 set -o xtrace
@@ -381,7 +400,7 @@ pause_with_message "The following tests should produce errors unless noted"
 printf '\n'
 printf '\n'
 printf '==============================================================================\n'
-printf 'T06 Create and delete a STANDARD-class object in each of the 3 tagged buckets\n'
+printf 'T07 Create and delete a STANDARD-class object in each of the 3 tagged buckets\n'
 printf '    (specify storage class explicitly)\n'
 printf '==============================================================================\n'
 for s3_bucket_name_prefix in 'tag' 'override-tag' 'both-tags'
@@ -398,7 +417,7 @@ done
 printf '\n'
 printf '\n'
 printf '==============================================================================\n'
-printf 'T07 Create and delete a STANDARD-class object with the override tag in the\n'
+printf 'T08 Create and delete a STANDARD-class object with the override tag in the\n'
 printf '    bucket tagged with the strict tag.\n'
 printf '    Then, if the storage class is not INTELLIGENT_TIERING , repeat for default class.\n'
 printf '==============================================================================\n'
@@ -431,7 +450,7 @@ fi
 printf '\n'
 printf '\n'
 printf '==============================================================================\n'
-printf 'T08 Overwrite a(n) %s-class object in the bucket\n' "${s3_storage_class}"
+printf 'T09 Overwrite a(n) %s-class object in the bucket\n' "${s3_storage_class}"
 printf '    tagged with the permissive tag\n'
 printf '    with a STANDARD-class object\n'
 printf '    (specify storage class explicitly, and if it is not INTELLIGENT_TIERING ,\n'
@@ -454,7 +473,7 @@ fi
 printf '\n'
 printf '\n'
 printf '==============================================================================\n'
-printf 'T09 Try to disable ABAC in each of the 3 tagged buckets\n'
+printf 'T10 Try to disable ABAC in each of the 3 tagged buckets\n'
 printf '==============================================================================\n'
 for s3_bucket_name_prefix in 'tag' 'override-tag' 'both-tags'
 do
@@ -468,7 +487,7 @@ done
 printf '\n'
 printf '\n'
 printf '==============================================================================\n'
-printf 'T10 Try to change default storage class in each of the 3 tagged buckets\n'
+printf 'T11 Try to change default storage class in each of the 3 tagged buckets\n'
 printf '    if storage class is INTELLIGENT_TIERING\n'
 printf '==============================================================================\n'
 if [ "${s3_storage_class}" = 'INTELLIGENT_TIERING' ]; then
