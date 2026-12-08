@@ -237,7 +237,24 @@ set +o xtrace
 printf '\n'
 printf '\n'
 printf '==============================================================================\n'
-printf 'S5 Enable attribute-based access control for the 4 buckets\n'
+printf 'S5 Set default storage class for 4 buckets, if required\n'
+printf '==============================================================================\n'
+if [ "${s3_storage_class}" = 'INTELLIGENT_TIERING' ]; then
+  for s3_bucket_name_prefix in 'no-tags' 'tag' 'override-tag' 'both-tags'
+  do
+    s3_bucket_name="${s3_bucket_name_prefix}-${s3_bucket_name_suffix}"
+    printf '\n'
+    set -o xtrace
+    aws s3api put-bucket-default-storage-class --bucket "${s3_bucket_name}" \
+      --default-storage-class-configuration 'DefaultStorageClass=INTELLIGENT_TIERING'
+    set +o xtrace
+  done
+fi
+
+printf '\n'
+printf '\n'
+printf '==============================================================================\n'
+printf 'S6 Enable attribute-based access control for the 4 buckets\n'
 printf '==============================================================================\n'
 for s3_bucket_name_prefix in 'no-tags' 'tag' 'override-tag' 'both-tags'
 do
@@ -261,7 +278,7 @@ printf '========================================================================
 printf 'T01 Create and delete a default-class object in the no-tags bucket\n'
 printf '==============================================================================\n'
 printf '\n'
-s3_object_uri="s3://no-tags-${s3_bucket_name_suffix}/standard.txt"
+s3_object_uri="s3://no-tags-${s3_bucket_name_suffix}/default.txt"
 set -o xtrace
 aws s3 cp test.txt "${s3_object_uri}"
 aws s3 rm "${s3_object_uri}"
@@ -300,8 +317,8 @@ printf '\n'
 printf '==============================================================================\n'
 printf 'T04 Create, overwrite and delete a STANDARD-class object with the override tag\n'
 printf '    in the bucket tagged with the permissive tag\n'
-printf '    and the bucket tagged with both the strict and permissive tags\n'
-printf '    (specify storage class explicitly, then implicitly)\n'
+printf '    and the bucket tagged with both the strict and permissive tags.\n'
+printf '    Then, repeat with a default-class object.\n'
 printf '==============================================================================\n'
 for s3_bucket_name_prefix in 'override-tag' 'both-tags'
 do
@@ -321,6 +338,11 @@ do
     set +o xtrace
     printf '\n'
   done
+  set -o xtrace
+  aws s3 rm "${s3_object_uri}"
+  set +o xtrace
+  s3_object_key='default.txt'
+  s3_object_uri="s3://${s3_bucket_name}/${s3_object_key}"
   # shellcheck disable=SC2034
   for put_count in {1..2}
   do
@@ -357,7 +379,7 @@ printf '\n'
 printf '\n'
 printf '==============================================================================\n'
 printf 'T06 Create and delete a STANDARD-class object in each of the 3 tagged buckets\n'
-printf '    (specify storage class explicitly, then implicitly)\n'
+printf '    (specify storage class explicitly)\n'
 printf '==============================================================================\n'
 for s3_bucket_name_prefix in 'tag' 'override-tag' 'both-tags'
 do
@@ -365,8 +387,6 @@ do
   printf '\n'
   set -o xtrace
   aws s3 cp test.txt "${s3_object_uri}" --storage-class 'STANDARD'
-  echo
-  aws s3 cp test.txt "${s3_object_uri}"
   echo
   aws s3 rm "${s3_object_uri}"
   set +o xtrace
@@ -376,8 +396,8 @@ printf '\n'
 printf '\n'
 printf '==============================================================================\n'
 printf 'T07 Create and delete a STANDARD-class object with the override tag in the\n'
-printf '    bucket tagged with the strict tag\n'
-printf '    (specify storage class explicitly, then implicitly)\n'
+printf '    bucket tagged with the strict tag.\n'
+printf '    Then, repeat for a default-class object.\n'
 printf '==============================================================================\n'
 printf '\n'
 s3_bucket_name="tag-${s3_bucket_name_suffix}"
@@ -390,6 +410,9 @@ aws s3api put-object \
   --tagging "${s3_object_tag_key_override_bucket_tag}=" \
   --query 'ETag' --output text
 echo
+aws s3 rm "${s3_object_uri}"
+s3_object_key='default.txt'
+s3_object_uri="s3://${s3_bucket_name}/${s3_object_key}"
 aws s3api put-object \
   --body test.txt --bucket "${s3_bucket_name}" --key "${s3_object_key}" \
   --tagging "${s3_object_tag_key_override_bucket_tag}=" \
@@ -430,6 +453,22 @@ do
   set +o xtrace
 done
 
+if [ "${s3_storage_class}" = 'INTELLIGENT_TIERING' ]; then
+  printf '\n'
+  printf '\n'
+  printf '==============================================================================\n'
+  printf 'T10 Try to change default storage class in each of the 3 tagged buckets\n'
+  printf '==============================================================================\n'
+  for s3_bucket_name_prefix in 'tag' 'override-tag' 'both-tags'
+  do
+    s3_bucket_name="${s3_bucket_name_prefix}-${s3_bucket_name_suffix}"
+    printf '\n'
+    set -o xtrace
+    aws s3api put-bucket-default-storage-class --bucket "${s3_bucket_name}" \
+      --default-storage-class-configuration 'DefaultStorageClass=STANDARD'
+    set +o xtrace
+  done
+fi
 
 
 pause_with_message "The tear-down steps should complete without errors"

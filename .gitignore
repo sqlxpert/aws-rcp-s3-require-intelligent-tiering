@@ -21,3 +21,9 @@
 !terraform*/README.md
 !terraform*/*.hcl
 !terraform*/l*.tf
+
+!test/
+!test/shellcheckrc
+!test/*.bash
+!test/*.yaml
+!test/test.txt
