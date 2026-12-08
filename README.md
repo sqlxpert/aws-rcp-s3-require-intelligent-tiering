@@ -78,6 +78,10 @@ Jump to:
 
 <br/>
 
+_Substitute the required S3 storage class and the strict tag key that you set
+at the time of installation.
+[Advice...](https://builder.aws.com/content/38nqWWauUbgfDsAzx2FpigrfAMv/intelligent-tiering-is-the-best-s3-storage-class-but-data-retrieval-is-not-free#:~:text=Heuristics)_
+
 `cost-s3-require-storage-class-glacier-instant` **&larr; Tag a new S3
 bucket to require Glacier Instant Retrieval** for all new objects.
 [Attribute-based access control](https://docs.aws.amazon.com/AmazonS3/latest/userguide/buckets-tagging-enable-abac.html)
@@ -89,10 +93,6 @@ must be enabled for the bucket.
 |`StorageClass="GLACIER_IR"`|`client("s3").put_object()`<br/>or the equivalent in other AWS SDKs|
 |`x-amz-storage-class: GLACIER_IR`|`PutObject`|
 
-- Substitute the required S3 storage class and the strict tag key that you set
-  at the time of installation.
-  [My advice...](https://builder.aws.com/content/38nqWWauUbgfDsAzx2FpigrfAMv/intelligent-tiering-is-the-best-s3-storage-class-but-data-retrieval-is-not-free#:~:text=Heuristics)
-
 </details>
 
 ### Object Tag Override
@@ -101,6 +101,11 @@ must be enabled for the bucket.
   <summary>If your required storage class is not Intelligent Tiering or Standard...</summary>
 
 <br/>
+
+_Substitute the required S3 storage class, the permissive bucket tag key, and
+the override object tag key that you set at the time of installation, plus the
+override storage class of your choice.
+[Advice...](https://builder.aws.com/content/38nqWWauUbgfDsAzx2FpigrfAMv/intelligent-tiering-is-the-best-s3-storage-class-but-data-retrieval-is-not-free#:~:text=Heuristics)_
 
 `cost-s3-require-storage-class-glacier-instant-override-with-object-tag`
 **&larr; Tag a new S3 bucket to require Glacier Instant Retrieval but permit
@@ -118,10 +123,6 @@ create it in a different storage class.**
 |`PutObject`|`x-amz-tagging: cost-s3-override-storage-class-glacier-instant=`|
 ||`x-amz-storage-class: DEEP_ARCHIVE`|
 
-- Substitute the required S3 storage class, the permissive bucket tag key, and
-  the override object tag key that you set at the time of installation, plus
-  the override storage class of your choice.
-  [My advice...](https://builder.aws.com/content/38nqWWauUbgfDsAzx2FpigrfAMv/intelligent-tiering-is-the-best-s3-storage-class-but-data-retrieval-is-not-free#:~:text=Heuristics)
 - In the `x-amz-tagging` header value, encode `=` as `%3D` if your HTTP library
   doesn't.
 - ~`aws s3 cp`~ does not support setting S3 object tags.
@@ -145,7 +146,24 @@ features introduced in 2024 and 2025.
 
 <br/>
 
- 1. S3 errors now mention the policy ARN. If users miss
+ 1. S3 now lets you change a bucket's default storage class from Standard to
+    Intelligent Tiering. This makes it unnecessary to modify code and scripts
+    to set the latter storage class when creating objects.
+
+    November,&nbsp;2026:
+    [Amazon S3 now supports setting S3 Intelligent-Tiering as the default storage class](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class)
+
+    - &#129668; Wish list: To prevent ambiguity, S3 should set the
+      `s3:x-amz-storage-class` condition key to the bucket's default storage
+      class when the corresponding header is missing from a `PUT` request and
+      the bucket's default storage class is `INTELLIGENT_TIERING`&nbsp;.
+      Otherwise, policies cannot distinguish between `STANDARD` and
+      `INTELLIGENT_TIERING` when the header is missing. S3 sets the
+      `s3:x-amz-server-side-encryption` condition key from the bucket's default
+      encryption configuration if the header corresponding to that condition
+      key is missing, for example.
+
+ 2. S3 errors now mention the policy ARN. If users miss
     "require-storage-class"... in the bucket's tag, an administrator knows
     exactly which policy to check in AWS&nbsp;Organizations because the error
     message mentions "a resource control policy:
@@ -166,7 +184,7 @@ features introduced in 2024 and 2025.
       would be self-explanatory! Dereferencing an RCP ARN requires privileges
       that most AWS users don't have.
 
- 2. With **attribute-based access control**, S3 now checks bucket tags when
+ 3. With **attribute-based access control**, S3 now checks bucket tags when
     authorizing requests. Users can _see_ the bucket tag, so they know the
     rules. A resource control policy won't break existing systems, because an
     existing bucket is excluded until it is tagged and its ABAC setting is
@@ -175,7 +193,7 @@ features introduced in 2024 and 2025.
     November,&nbsp;2025:
     [Amazon S3 now supports attribute-based access control](https://aws.amazon.com/about-aws/whats-new/2025/11/amazon-s3-attribute-based-access-control)
 
- 3. S3 errors mentioned the type of policy. If users missed
+ 4. S3 errors mentioned the type of policy. If users missed
     "require-storage-class"... in the bucket's tag, an administrator knew to
     check AWS&nbsp;Organizations because the error message mentioned "a
     resource control policy".
@@ -183,14 +201,14 @@ features introduced in 2024 and 2025.
     June,&nbsp;2025:
     [Amazon S3 extends additional context for HTTP 403 Access Denied error messages to AWS Organizations](https://aws.amazon.com/about-aws/whats-new/2025/06/amazon-s3-context-http-403-access-denied-error-message-aws-organizations)
 
- 4. One resource control policy can cover all S3 buckets in one or more AWS
+ 5. One resource control policy can cover all S3 buckets in one or more AWS
     accounts. It's no longer necessary to edit the bucket policy for each
     individual bucket and check for drift.
 
     November,&nbsp;2024:
     [Introducing resource control policies (RCPs) to centrally restrict access to AWS resources](https://aws.amazon.com/about-aws/whats-new/2024/11/resource-control-policies-restrict-access-aws-resources)
 
- 5. The `s3:x-amz-storage-class` condition key makes it possible to restrict
+ 6. The `s3:x-amz-storage-class` condition key makes it possible to restrict
     the storage class of new objects. At first, the available policy scopes
     were limited: a bucket policy affects only one bucket, and a named,
     customer-managed IAM policy can be attached to multiple roles, but only in
@@ -322,7 +340,7 @@ features introduced in 2024 and 2025.
  8. Try to create 3&nbsp;objects in each bucket. The table shows the expected
     result for every bucket tag + storage class combination.
 
-    |<a id="storage-class-table"></a>Storage class &rarr;|Intelligent<br/>Tiering|Unset|Standard|
+    |Storage class &rarr;|Intelligent<br/>Tiering|Unset|Standard|
     |:---|:---:|:---:|:---:|
     |**Bucket tag &darr;**||||
     |_No bucket tag_|&check;|&check;|&check;|
@@ -404,13 +422,13 @@ features introduced in 2024 and 2025.
     you create a new version.
  2. **The bucket's default storage class must match the required storage
     class** whenever possible (&nbsp;`INTELLIGENT_TIERING` or
-    `STANDARD`&nbsp;). Whereas S3 sets the `x-amz-server-side-encryption`
+    `STANDARD`&nbsp;). Whereas S3 sets the `s3:x-amz-server-side-encryption`
     condition key based on a bucket's default encryption configuration when
-    that header is omitted, S3 never sets the `x-amz-storage-class` condition
-    key based on the bucket's default storage class. In the past, a missing
-    `x-amz-storage-class` header/conition key always meant `STANDARD`&nbsp;,
-    but now the meaning depends on the bucket's default storage class, which
-    is unknown to the policy system.)
+    the corresponding header is missing, S3 never sets the
+    `s3:x-amz-storage-class` condition key based on the bucket's default
+    storage class. In the past, a missing `s3:x-amz-storage-class` condition
+    key always meant `STANDARD`&nbsp;, but now the meaning depends on the
+    bucket's default storage class, which is unknown to the policy system.)
  3. **The permissive bucket tag wins out** over the strict bucket tag. If a
     bucket has _both_ of these bucket tags, users _can_ override the required
     storage class by setting the object tag. This interpretation avoids
