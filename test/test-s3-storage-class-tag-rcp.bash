@@ -429,7 +429,8 @@ printf '========================================================================
 printf 'T08 Overwrite a(n) %s-class object in the bucket\n' "${s3_storage_class}"
 printf '    tagged with the permissive tag\n'
 printf '    with a STANDARD-class object\n'
-printf '    (specify storage class explicitly, then implicitly)\n'
+printf '    (specify storage class explicitly, and if it is not INTELLIGENT_TIERING ,\n'
+printf '     then also implicitly)\n'
 printf '==============================================================================\n'
 printf '\n'
 s3_bucket_name="override-tag-${s3_bucket_name_suffix}"
@@ -437,9 +438,13 @@ s3_object_key='other.txt'
 s3_object_uri="s3://${s3_bucket_name}/${s3_object_key}"
 set -o xtrace
 aws s3 cp test.txt "${s3_object_uri}" --storage-class 'STANDARD'
-echo
-aws s3 cp test.txt "${s3_object_uri}"
 set +o xtrace
+if [ "${s3_storage_class}" != 'INTELLIGENT_TIERING' ]; then
+  set -o xtrace
+  echo
+  aws s3 cp test.txt "${s3_object_uri}"
+  set +o xtrace
+fi
 
 printf '\n'
 printf '\n'
@@ -455,12 +460,13 @@ do
   set +o xtrace
 done
 
+printf '\n'
+printf '\n'
+printf '==============================================================================\n'
+printf 'T10 Try to change default storage class in each of the 3 tagged buckets\n'
+printf '    if storage class is INTELLIGENT_TIERING\n'
+printf '==============================================================================\n'
 if [ "${s3_storage_class}" = 'INTELLIGENT_TIERING' ]; then
-  printf '\n'
-  printf '\n'
-  printf '==============================================================================\n'
-  printf 'T10 Try to change default storage class in each of the 3 tagged buckets\n'
-  printf '==============================================================================\n'
   for s3_bucket_name_prefix in 'tag' 'override-tag' 'both-tags'
   do
     s3_bucket_name="${s3_bucket_name_prefix}-${s3_bucket_name_suffix}"
