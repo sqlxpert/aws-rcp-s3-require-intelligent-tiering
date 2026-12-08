@@ -56,13 +56,16 @@ Parameters:
     Type: String
     Description: >-
       Storage class in which objects in tagged S3 buckets must be created.
-      Recommended: INTELLIGENT_TIERING (the default in this template).
+      Recommended: INTELLIGENT_TIERING (the normal value in this template and,
+      as of late November, 2026, an optional per-bucket default in S3, honored
+      except for replication destinations).
       Not recommended: STANDARD_IA , ONEZONE_IA or GLACIER_IR ; use
       INTELLIGENT_TIERING .
       Not recommended: GLACIER ; use GLACIER_IR .
       Requires asynchronous retrieval: GLACIER or DEEP_ARCHIVE .
       Suitable if you use this template for permissions rather than cost
-      management: STANDARD (the default in S3, except for replication).
+      management: STANDARD (the historic default in S3, honored except for
+      replication destinations).
       Effectively deprecated: REDUCED_REDUNDANCY .
       See
       https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html#AmazonS3-PutObject-request-header-StorageClass
@@ -83,14 +86,18 @@ Parameters:
       S3 bucket tag key to require that all objects be created in the
       designated storage class. This should reflect the required S3 storage
       class, RequireS3StorageClass .
-      To activate, make sure that the AWS account is subject to the RCP, then
-      enable attribute-based access control for the bucket and apply this tag
-      to the bucket. (The tag value is ignored.)
+      To activate, make sure that the AWS account is subject to the RCP, change
+      the bucket's default storage class to match (if the required storage
+      class is INTELLIGENT_TIERING ), apply this tag to the bucket (the tag
+      value is ignored), and enable attribute-based access control for the
+      bucket.
       Do not apply this tag to a bucket that is the destination of a
       replication rule, unless the rule also specifies the correct storage
       class.
       For bucket tag rules, see
       https://docs.aws.amazon.com/AmazonS3/latest/userguide/tagging.html#tag-key
+      . For default storage class, see
+      https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html
       . For ABAC, see
       https://docs.aws.amazon.com/AmazonS3/latest/userguide/buckets-tagging-enable-abac.html
       . For replication storage class, see
@@ -103,9 +110,11 @@ Parameters:
       S3 bucket tag key to require that objects without the overriding S3
       object tag be created in the designated storage class. This should
       reflect the required S3 storage class, RequireS3StorageClass .
-      To activate, make sure that the AWS account is subject to the RCP, then
-      enable ABAC for the bucket and apply this tag to the bucket. (The tag
-      value is ignored.)
+      As of late November, 2026, apply this tag only if the required storage
+      class is not INTELLIGENT_TIERING or STANDARD .
+      To activate, make sure that the AWS account is subject to the RCP, apply
+      this tag to the bucket (the tag value is ignored), then enable ABAC for
+      the bucket.
       Do not apply this tag to a bucket that is the destination of a
       replication rule, unless the rule also specifies the correct storage
       class.
