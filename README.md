@@ -375,9 +375,10 @@ features introduced in 2024 and 2025.
     |`cost-s3-require-storage-class-intelligent-tiering`|&check;|&check;|AccessDenied|
 
     You do not need to install or use the AWS command-line interface to test.
-    You can create objects in the AWS Console by selecting an S3 bucket and
-    clicking "Upload". Scroll down to the "Properties" section to set the
-    storage class.
+    You can create an S3 object from the AWS Console by selecting an S3 bucket,
+    clicking "Upload", clicking "Add files", and then selecting a small file of
+    your choice. To set the storage class, scroll down and open the
+    "Properties" section.
 
     <details>
       <summary>Sample AWS CLI commands...</summary>
@@ -391,7 +392,8 @@ features introduced in 2024 and 2025.
     computer.
 
     AWS keeps the CLI keeps it up-to-date for you, more or less. Even in
-    CloudShell, it's a good idea to run:
+    CloudShell, it's a good idea to check for an
+    [AWS CLI update](https://docs.aws.amazon.com/cli/latest/reference/update):
 
     ```shell
     sudo aws update
