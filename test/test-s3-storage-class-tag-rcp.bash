@@ -292,6 +292,7 @@ printf '========================================================================
 printf 'T02 Create and delete a STANDARD-class object in the no-tags bucket\n'
 printf '==============================================================================\n'
 printf '\n'
+s3_object_uri="s3://no-tags-${s3_bucket_name_suffix}/standard.txt"
 set -o xtrace
 aws s3 cp test.txt "${s3_object_uri}" --storage-class 'STANDARD'
 aws s3 rm "${s3_object_uri}"
@@ -305,7 +306,7 @@ printf 'T03 Create and delete a(n) %s-class object in each of the 4 buckets\n' \
 printf '==============================================================================\n'
 for s3_bucket_name_prefix in 'no-tags' 'tag' 'override-tag' 'both-tags'
 do
-  s3_object_uri="s3://${s3_bucket_name_prefix}-${s3_bucket_name_suffix}/other.txt"
+  s3_object_uri="s3://${s3_bucket_name_prefix}-${s3_bucket_name_suffix}/required.txt"
   printf '\n'
   set -o xtrace
   aws s3 cp test.txt "${s3_object_uri}" --storage-class "${s3_storage_class}"
@@ -434,7 +435,7 @@ printf '     then also implicitly)\n'
 printf '==============================================================================\n'
 printf '\n'
 s3_bucket_name="override-tag-${s3_bucket_name_suffix}"
-s3_object_key='other.txt'
+s3_object_key='required.txt'
 s3_object_uri="s3://${s3_bucket_name}/${s3_object_key}"
 set -o xtrace
 aws s3 cp test.txt "${s3_object_uri}" --storage-class 'STANDARD'
