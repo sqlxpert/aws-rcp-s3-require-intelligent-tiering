@@ -302,8 +302,6 @@ Resources:
       Type: RESOURCE_CONTROL_POLICY
       Name: !Sub "S3BucketRequireStorageClass-${AWS::StackName}"
       Tags:
-        - Key: StackName  # No automatic CloudFormation tags, as of 2026-03
-          Value: !Ref AWS::StackName
         - Key: Source
           Value: "github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering"
         - Key: Rights

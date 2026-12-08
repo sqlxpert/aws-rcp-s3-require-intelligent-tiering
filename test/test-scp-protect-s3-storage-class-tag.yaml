@@ -152,7 +152,14 @@ Resources:
               - Effect: Allow
                 Action:
                   - logs:CreateLogGroup
-                Resource: !GetAtt LambdaFnLogGrp.Arn
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}"
+                # #  2027-04-26 scope   ARN suffix
+                # 1  Log group (parent) :log-group:${LogGroupName}
+                # 2  Log stream (child) :log-group:${LogGroupName}:log-stream:${LogStreamName}
+                # 3  All streams        :log-group:${LogGroupName}:log-stream:*
+                # 4  All streams, only  :log-group:${LogGroupName}:*
+                # As of 2026-12, !GetAtt AWS::Logs::LogGroup.Arn still returns
+                # 4, even though that form will stop covering the log group!
         - PolicyName: CloudWatchLogsWrite
           PolicyDocument:
             Version: "2012-10-17"
@@ -162,8 +169,6 @@ Resources:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
                 Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}:log-stream:*"
-                # !GetAtt LogGroup.Arn ends with :* instead of allowing us to
-                # append :log-stream:* to make a log stream ARN
         - PolicyName: LambdaInvoke
           PolicyDocument:
             Version: "2012-10-17"
