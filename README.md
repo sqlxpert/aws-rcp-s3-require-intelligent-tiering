@@ -5,7 +5,7 @@ Starting November&nbsp;29,&nbsp;2026, S3 lets you
 a bucket's default storage class from Standard to Intelligent Tiering. This
 solution lets you:
 
-- _Enforce_ the default storage class, or
+- _Enforce_ (and _lock_) the default storage class, or
 - Require a storage class _other than_ Standard or Intelligent Tiering
 
 Still writing lifecycle policies just to _transition_ S3 objects to Intelligent
