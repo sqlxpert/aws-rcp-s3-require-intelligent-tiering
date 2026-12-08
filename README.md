@@ -163,6 +163,33 @@ features introduced in 2024 and 2025.
       encryption configuration if the header corresponding to that condition
       key is missing, for example.
 
+      My first suggestion would preserve the old property that a missing
+      `s3:x-amz-storage-class` condition key means `STANDARD` class, but
+      perhaps AWS's intention was to make changing a bucket's default storage
+      class transparent to existing policies. In that case, adding an
+      ~`s3:x-amz-default-storage-clas~`~ condition key to the context of any S3
+      request that involves a bucket would make it possible for new policies to
+      distinguish the two potential defaults, plus any future options.
+
+      My second suggestion solves another problem, but only in the short term.
+      With access to a bucket's default storage class, a policy could allow a
+      one-way change _from_ a particular storage class, rather than allowing
+      arbitrary two-way changes. As matters stand, allowing
+      `s3:PutBucketDefaultStorageClass` means allowing the default storage
+      class to be changed from any value to any value. An unnoticed change
+      could significantly increase costs.
+
+      With an ~`s3:x-amz-default-storage-class`~ condition key, the risk would
+      return as soon as AWS decided to support more than two default storage
+      class options. The key would reflect a property of the _resource_, but
+      yet another key would be needed to reflect a property of the _request_,
+      i.e., what the default storage class was being changed _to_.
+
+      Security experts will notice that AWS has added several S3 bucket
+      properties without making _changes_ available to policies: default
+      encryption type, default KMS encryption key, attribute-based access
+      control, and now, default storage class. Refinement is needed.
+
  2. S3 errors now mention the policy ARN. If users miss
     "require-storage-class"... in the bucket's tag, an administrator knows
     exactly which policy to check in AWS&nbsp;Organizations because the error
@@ -701,6 +728,7 @@ The IAM role you use must:
 - have permission to:
   - create, tag, and delete S3 buckets
   - enable and disable attribute-based access control: `s3:PutBucketAbac`
+  - set the default storage class: `s3:PutBucketDefaultStorageClass`
   - create, tag, and delete S3 _objects_
 
 The test script also calls `sts:GetCallerIdentity`&nbsp;, which requires no
