@@ -5,17 +5,25 @@
 
 
 locals {
-  allow_implicit_standard_storage_class = (
-    (var.require_s3_storage_class == "STANDARD")
+  allow_default_storage_class = (
+    contains(
+      [
+        "INTELLIGENT_TIERING",
+        "STANDARD",
+      ],
+      var.require_s3_storage_class
+    )
     ? "\n\"s3:x-amz-storage-class\": \"false\","
     : ""
   )
 }
 
+
+
 resource "aws_organizations_policy" "rcp_s3_bucket_require_storage_class" {
   type        = "RESOURCE_CONTROL_POLICY"
   name        = "S3BucketRequireStorageClass-${var.rcp_scp_name_suffix}"
-  description = "S3 bucket with ABAC enabled, tagged '${var.s3_bucket_tag_key_strict}': Require that all objects be created in ${var.require_s3_storage_class} storage class, forbid disabling ABAC. If tagged '${var.s3_bucket_tag_key_permissive}': Override storage class by tagging an object '${var.s3_object_tag_key_override_bucket_tag}' on creation. GPLv3, Copyright Paul Marcelin. github.com/sqlxpert"
+  description = "S3 bucket with ABAC enabled, tagged '${var.s3_bucket_tag_key_strict}': Require that all objects be created in ${var.require_s3_storage_class} storage class, forbid disabling ABAC, forbid changing default storage class. If tagged '${var.s3_bucket_tag_key_permissive}': Override storage class by tagging an object '${var.s3_object_tag_key_override_bucket_tag}' on creation. GPLv3, Copyright Paul Marcelin. github.com/sqlxpert"
   tags        = local.rcp_scp_tags
 
   # See comments under RcpS3BucketRequireStorageClass in
@@ -34,7 +42,7 @@ resource "aws_organizations_policy" "rcp_s3_bucket_require_storage_class" {
           "Action": "s3:PutObject",
           "Resource": "*",
           "Condition": {
-            "Null": {${local.allow_implicit_standard_storage_class}
+            "Null": {${local.allow_default_storage_class}
               "s3:BucketTag/${var.s3_bucket_tag_key_strict}": "false",
               "s3:BucketTag/${var.s3_bucket_tag_key_permissive}": "true"
             },
@@ -50,7 +58,7 @@ resource "aws_organizations_policy" "rcp_s3_bucket_require_storage_class" {
           "Action": "s3:PutObject",
           "Resource": "*",
           "Condition": {
-            "Null": {${local.allow_implicit_standard_storage_class}
+            "Null": {${local.allow_default_storage_class}
               "s3:BucketTag/${var.s3_bucket_tag_key_permissive}": "false"
             },
             "StringNotEquals": {
@@ -74,10 +82,13 @@ resource "aws_organizations_policy" "rcp_s3_bucket_require_storage_class" {
           }
         },
         {
-          "Sid": "S3BucketForbidDisablingAbacTag1",
+          "Sid": "S3BucketForbidDisablingAbacChangingDefaultStorageClassTag1",
           "Effect": "Deny",
           "Principal": "*",
-          "Action": "s3:PutBucketAbac",
+          "Action": [
+            "s3:PutBucketAbac",
+            "s3:PutBucketDefaultStorageClass"
+          ],
           "Resource": "*",
           "Condition": {
             "Null": {
@@ -86,10 +97,13 @@ resource "aws_organizations_policy" "rcp_s3_bucket_require_storage_class" {
           }
         },
         {
-          "Sid": "S3BucketForbidDisablingAbacTag2",
+          "Sid": "S3BucketForbidDisablingAbacChangingDefaultStorageClassTag2",
           "Effect": "Deny",
           "Principal": "*",
-          "Action": "s3:PutBucketAbac",
+          "Action": [
+            "s3:PutBucketAbac",
+            "s3:PutBucketDefaultStorageClass"
+          ],
           "Resource": "*",
           "Condition": {
             "Null": {

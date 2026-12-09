@@ -56,13 +56,16 @@ Parameters:
     Type: String
     Description: >-
       Storage class in which objects in tagged S3 buckets must be created.
-      Recommended: INTELLIGENT_TIERING (the default in this template).
+      Recommended: INTELLIGENT_TIERING (the normal value in this template and,
+      as of late November, 2026, an optional per-bucket default in S3, honored
+      except for replication destinations).
       Not recommended: STANDARD_IA , ONEZONE_IA or GLACIER_IR ; use
       INTELLIGENT_TIERING .
       Not recommended: GLACIER ; use GLACIER_IR .
       Requires asynchronous retrieval: GLACIER or DEEP_ARCHIVE .
       Suitable if you use this template for permissions rather than cost
-      management: STANDARD (the default in S3, except for replication).
+      management: STANDARD (the historic default in S3, honored except for
+      replication destinations).
       Effectively deprecated: REDUCED_REDUNDANCY .
       See
       https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html#AmazonS3-PutObject-request-header-StorageClass
@@ -83,14 +86,18 @@ Parameters:
       S3 bucket tag key to require that all objects be created in the
       designated storage class. This should reflect the required S3 storage
       class, RequireS3StorageClass .
-      To activate, make sure that the AWS account is subject to the RCP, then
-      enable attribute-based access control for the bucket and apply this tag
-      to the bucket. (The tag value is ignored.)
+      To activate, make sure that the AWS account is subject to the RCP, change
+      the bucket's default storage class to match (if the required storage
+      class is INTELLIGENT_TIERING ), apply this tag to the bucket (the tag
+      value is ignored), and enable attribute-based access control for the
+      bucket.
       Do not apply this tag to a bucket that is the destination of a
       replication rule, unless the rule also specifies the correct storage
       class.
       For bucket tag rules, see
       https://docs.aws.amazon.com/AmazonS3/latest/userguide/tagging.html#tag-key
+      . For default storage class, see
+      https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html
       . For ABAC, see
       https://docs.aws.amazon.com/AmazonS3/latest/userguide/buckets-tagging-enable-abac.html
       . For replication storage class, see
@@ -103,9 +110,11 @@ Parameters:
       S3 bucket tag key to require that objects without the overriding S3
       object tag be created in the designated storage class. This should
       reflect the required S3 storage class, RequireS3StorageClass .
-      To activate, make sure that the AWS account is subject to the RCP, then
-      enable ABAC for the bucket and apply this tag to the bucket. (The tag
-      value is ignored.)
+      As of late November, 2026, apply this tag only if the required storage
+      class is not INTELLIGENT_TIERING or STANDARD .
+      To activate, make sure that the AWS account is subject to the RCP, apply
+      this tag to the bucket (the tag value is ignored), then enable ABAC for
+      the bucket.
       Do not apply this tag to a bucket that is the destination of a
       replication rule, unless the rule also specifies the correct storage
       class.
@@ -273,8 +282,9 @@ Conditions:
     - !Equals [ !Ref EnableRcp, "true" ]
     - !Not [ !Equals [ !Join [ "", !Ref RcpTargetIds ], "" ] ]
 
-  RequireS3StorageClassStandard:
-    !Equals [ !Ref RequireS3StorageClass, "STANDARD" ]
+  RequireS3StorageClassIntelligentTieringOrStandard: !Or
+    - !Equals [ !Ref RequireS3StorageClass, "INTELLIGENT_TIERING" ]
+    - !Equals [ !Ref RequireS3StorageClass, "STANDARD" ]
 
   ScpPrincipalConditionNotBlank:
     !Not [ !Equals [ !Ref ScpPrincipalCondition, "" ] ]
@@ -292,8 +302,6 @@ Resources:
       Type: RESOURCE_CONTROL_POLICY
       Name: !Sub "S3BucketRequireStorageClass-${AWS::StackName}"
       Tags:
-        - Key: StackName  # No automatic CloudFormation tags, as of 2026-03
-          Value: !Ref AWS::StackName
         - Key: Source
           Value: "github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering"
         - Key: Rights
@@ -301,7 +309,7 @@ Resources:
       Description: !Sub >-
         S3 bucket with ABAC enabled, tagged '${S3BucketTagKeyStrict}': Require
         that all objects be created in ${RequireS3StorageClass} storage class,
-        forbid disabling ABAC.
+        forbid disabling ABAC, forbid changing default storage class.
         If tagged '${S3BucketTagKeyPermissive}': Override storage class by
         tagging an object '${S3ObjectTagKeyOverrideBucketTag}' on creation.
         GPLv3, Copyright Paul Marcelin. github.com/sqlxpert
@@ -325,7 +333,7 @@ Resources:
                 "Action": "s3:PutObject",
                 "Resource": "*",
                 "Condition": {
-                  "Null": {${AllowImplicitStandardStorageClass}
+                  "Null": {${AllowDefaultStorageClass}
                     "s3:BucketTag/${S3BucketTagKeyStrict}": "false",
                     "s3:BucketTag/${S3BucketTagKeyPermissive}": "true"
                   },
@@ -341,7 +349,7 @@ Resources:
                 "Action": "s3:PutObject",
                 "Resource": "*",
                 "Condition": {
-                  "Null": {${AllowImplicitStandardStorageClass}
+                  "Null": {${AllowDefaultStorageClass}
                     "s3:BucketTag/${S3BucketTagKeyPermissive}": "false"
                   },
                   "StringNotEquals": {
@@ -365,10 +373,13 @@ Resources:
                 }
               },
               {
-                "Sid": "S3BucketForbidDisablingAbacTag1",
+                "Sid": "S3BucketForbidDisablingAbacChangingDefaultStorageClassTag1",
                 "Effect": "Deny",
                 "Principal": "*",
-                "Action": "s3:PutBucketAbac",
+                "Action": [
+                  "s3:PutBucketAbac",
+                  "s3:PutBucketDefaultStorageClass"
+                ],
                 "Resource": "*",
                 "Condition": {
                   "Null": {
@@ -377,10 +388,13 @@ Resources:
                 }
               },
               {
-                "Sid": "S3BucketForbidDisablingAbacTag2",
+                "Sid": "S3BucketForbidDisablingAbacChangingDefaultStorageClassTag2",
                 "Effect": "Deny",
                 "Principal": "*",
-                "Action": "s3:PutBucketAbac",
+                "Action": [
+                  "s3:PutBucketAbac",
+                  "s3:PutBucketDefaultStorageClass"
+                ],
                 "Resource": "*",
                 "Condition": {
                   "Null": {
@@ -391,24 +405,26 @@ Resources:
             ]
           }
         # If the x-amz-storage-class header was not in the PutObject request,
-        # S3 will not supply "x-amz-storage-class: STANDARD" before policy
-        # evaluation.
+        # S3 will not supply "x-amz-storage-class: INTELLIGENT_TIERING" or
+        # "x-amz-storage-class: STANDARD" (from the bucket's default storage
+        # class) before policy evaluation.
         #
         # The StringNotEquals operator returns true if the condition key is
         # missing.
         #
-        # If the required storage class is STANDARD and there was no storage
-        # class header in the PutObject request (STANDARD, implicitly), do not
-        # Deny the request. Continue evaluating conditions only if there was an
-        # explicit storage class in the request.
+        # If the required storage class is INTELLIGENT_TIERING or STANDARD and
+        # there was no storage class header in the PutObject request (the
+        # bucket's default storage class applies), do not Deny the request.
+        # Continue evaluating conditions only if there was an explicit storage
+        # class in the request.
         #
-        - AllowImplicitStandardStorageClass: !If
-            - RequireS3StorageClassStandard
+        -
+          AllowDefaultStorageClass: !If
+            - RequireS3StorageClassIntelligentTieringOrStandard
             - |
 
                 "s3:x-amz-storage-class": "false",
             - ""
-
 
   ScpS3BucketRestrictTagAndAbacChanges:
     Type: AWS::Organizations::Policy

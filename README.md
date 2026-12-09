@@ -1,21 +1,19 @@
 # Tag S3 Buckets to Require Intelligent Tiering
 
-Still writing lifecycle policies to transition S3 objects to Intelligent
-Tiering? Set the storage class in scripts or code, avoid the transition charge,
-and start the
-[savings countdown](https://aws.amazon.com/blogs/aws/amazon-s3-glacier-is-the-best-place-to-archive-your-data-introducing-the-s3-glacier-instant-retrieval-storage-class/#:~:text=No%20tiering%20charges%20apply,S3%20Intelligent%2DTiering%20storage%20class.)
-the moment you create each object!
+Starting November&nbsp;29,&nbsp;2026, S3 lets you
+[change](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class)
+a bucket's default storage class from Standard to Intelligent Tiering. This
+solution lets you:
 
-But how do you make sure _everybody_ does it?
+- _Enforce_ (and _lock_) the default storage class, or
+- Require a storage class _other than_ Standard or Intelligent Tiering
 
-AWS&nbsp;Config, CloudFormation Hooks, and third-party Terraform tooling with
-Open Policy Agent all let you require lifecycle policies on S3 buckets, but
-creating objects directly in `INTELLIGENT_TIERING` makes lifecycle transition
-rules unnecessary.
-
-&#128240; As of the end of November,&nbsp;2026, AWS lets you [switch an S3 bucket's default storage class](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class) between `STANDARD` and `INTELLIGENT_TIERING`&nbsp;.
-
-This tool is still useful for _enforcing_ an S3 bucket's default storage class, and it's essential if you want objects created in a storage class _other than_ `STANDARD` or `INTELLIGENT_TIERING`&nbsp;.
+Still writing lifecycle policies just to _transition_ S3 objects to Intelligent
+Tiering? By changing the bucket's default storage class or setting the storage
+class explicitly in scripts or code, you'll save the transition charge and
+start the
+[storage savings countdown](https://aws.amazon.com/blogs/aws/amazon-s3-glacier-is-the-best-place-to-archive-your-data-introducing-the-s3-glacier-instant-retrieval-storage-class/#:~:text=No%20tiering%20charges%20apply,S3%20Intelligent%2DTiering%20storage%20class.)
+the moment you _create_ each object!
 
 >&#128274; Software supply chain security is on everyone's mind. This solution
 does not require executable code or dependencies. It creates a resource control
@@ -26,29 +24,32 @@ how to test manually in the AWS Console.
 
 ## How to Use It
 
-### Strict Bucket Tag
+After a normal installation, follow these steps, _in order_, for each new S3
+bucket in which Intelligent Tiering will be the only storage class for new
+objects:
 
-&#9888; If a bucket is tagged with `cost-s3-require-storage-class-intelligent-tiering`&nbsp;, you must continue to specify the `INTELLIGENT_TIERING` storage class when creating objects, even if you set the bucket's default storage class to `INTELLIGENT_TIERING` using the [new AWS feature](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set). I expect to release an update that relaxes this requirement in December,&nbsp;2026.
+ 1. [Set the default storage class](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set)
+    to `INTELLIGENT_TIERING`
+ 2. [Tag the bucket](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-tag-add.html)
+    `cost-s3-require-storage-class-intelligent-tiering`
+ 3. [Enable attribute-based access control](https://docs.aws.amazon.com/AmazonS3/latest/userguide/buckets-tagging-enable-abac.html#bucket-tag-add-steps)
 
-`cost-s3-require-storage-class-intelligent-tiering` **&larr; Tag a new S3
-bucket to require Intelligent Tiering** for all new objects.
-[Attribute-based access control](https://docs.aws.amazon.com/AmazonS3/latest/userguide/buckets-tagging-enable-abac.html)
-must be enabled for the bucket.
+You do not need to change code or scripts to specify the storage class when
+creating objects, though you can specify `INTELLIGENT_TIERING` explicitly if
+you want.
 
-Users who forget to...
+Replication: If the bucket is a destination,
+[specify the the storage class in the replication rule](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-add-config.html#storage-class-configuration:~:text=Replicas%20don't%20use%20the%20default%20storage%20class).
 
-|Add this option, parameter or header|To this command or API call|
-|:---|:---|
-|`--storage-class 'INTELLIGENT_TIERING'`|`aws s3 cp` or<br/>`aws s3api put-object`|
-|`StorageClass="INTELLIGENT_TIERING"`|`client("s3").put_object()`<br/>or the equivalent in other AWS SDKs|
-|`x-amz-storage-class: INTELLIGENT_TIERING`|`PutObject`|
+### Error Message
 
-...get an "AccessDenied" error. In case a user missed
-"require-storage-class"... in the bucket tag, the error message tells an
-administrator where to look: "explicit deny in a resource control policy: arn:aws:organizations::112233445566:policy/o-abcdefghij/resource_control_policy/p-abcdefghij".
+Attempting to create an object in the wrong storage class produces an
+"AccessDenied" error. In case a user missed "require-storage-class"... in the
+bucket tag, the error message tells an administrator where to look: "explicit
+deny in a resource control policy arn:aws:organizations::112233445566:policy/o-abcdefghij/resource_control_policy/p-abcdefghij".
 
 <details>
-  <summary>See the full error message</summary>
+  <summary>Full error message...</summary>
 
 <br/>
 
@@ -70,40 +71,63 @@ Jump to:
 &bull;
 [Testing](#testing)
 
+### Strict Bucket Tag
+
+<details>
+  <summary>If your required storage class is not Intelligent Tiering or Standard...</summary>
+
+<br/>
+
+_Substitute the required S3 storage class and the strict tag key that you set
+at the time of installation.
+[Advice...](https://builder.aws.com/content/38nqWWauUbgfDsAzx2FpigrfAMv/intelligent-tiering-is-the-best-s3-storage-class-but-data-retrieval-is-not-free#:~:text=Heuristics)_
+
+`cost-s3-require-storage-class-glacier-instant` **&larr; Tag a new S3
+bucket to require Glacier Instant Retrieval** for all new objects.
+[Attribute-based access control](https://docs.aws.amazon.com/AmazonS3/latest/userguide/buckets-tagging-enable-abac.html)
+must be enabled for the bucket.
+
+|Add this option, parameter or header|To this command or API call|
+|:---|:---|
+|`--storage-class 'GLACIER_IR'`|`aws s3 cp` or<br/>`aws s3api put-object`|
+|`StorageClass="GLACIER_IR"`|`client("s3").put_object()`<br/>or the equivalent in other AWS SDKs|
+|`x-amz-storage-class: GLACIER_IR`|`PutObject`|
+
+</details>
+
 ### Object Tag Override
 
-&#9888; If a bucket is tagged with `cost-s3-require-storage-class-intelligent-tiering-override-with-object-tag`&nbsp;, you must continue to specify the `INTELLIGENT_TIERING` storage class when creating objects, even if you set the bucket's default storage class to `INTELLIGENT_TIERING` using the [new AWS feature](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set). I am working on an update that relaxes this requirement.
+<details>
+  <summary>If your required storage class is not Intelligent Tiering or Standard...</summary>
 
-`cost-s3-require-storage-class-intelligent-tiering-override-with-object-tag`
-**&larr; Tag a new S3 bucket to require Intelligent Tiering but permit
+<br/>
+
+_Substitute the required S3 storage class, the permissive bucket tag key, and
+the override object tag key that you set at the time of installation, plus the
+override storage class of your choice.
+[Advice...](https://builder.aws.com/content/38nqWWauUbgfDsAzx2FpigrfAMv/intelligent-tiering-is-the-best-s3-storage-class-but-data-retrieval-is-not-free#:~:text=Heuristics)_
+
+`cost-s3-require-storage-class-glacier-instant-override-with-object-tag`
+**&larr; Tag a new S3 bucket to require Glacier Instant Retrieval but permit
 overrides.** ABAC must be enabled for the bucket.
 
-`cost-s3-override-storage-class-intelligent-tiering` **&larr; Tag an object to
+`cost-s3-override-storage-class-glacier-instant` **&larr; Tag an object to
 create it in a different storage class.**
 
 |Command or API method|Options, parameters or headers to add|
 |:---|:---|
-|`aws s3api put-object`|`--tagging 'cost-s3-override-storage-class-intelligent-tiering='`|
-||`--storage-class 'STANDARD'`|
-|`client("s3").put_object()`<br/>or equivalent|`Tagging="cost-s3-override-storage-class-intelligent-tiering="`|
-||`StorageClass="STANDARD"`|
-|`PutObject`|`x-amz-tagging: cost-s3-override-storage-class-intelligent-tiering=`|
-||`x-amz-storage-class: STANDARD`|
+|`aws s3api put-object`|`--tagging 'cost-s3-override-storage-class-glacier-instant='`|
+||`--storage-class 'DEEP_ARCHIVE'`|
+|`client("s3").put_object()`<br/>or equivalent|`Tagging="cost-s3-override-storage-class-glacier-instant="`|
+||`StorageClass="DEEP_ARCHIVE"`|
+|`PutObject`|`x-amz-tagging: cost-s3-override-storage-class-glacier-instant=`|
+||`x-amz-storage-class: DEEP_ARCHIVE`|
 
-- Recommended: Omit the storage class option, parameter or header for
-  `STANDARD`&nbsp;, the S3 default.
-- [Not recommended](https://builder.aws.com/content/38nqWWauUbgfDsAzx2FpigrfAMv/intelligent-tiering-is-the-best-s3-storage-class-but-data-retrieval-is-not-free#:~:text=Heuristics):
-  Change `STANDARD` to the storage class of your choice.
 - In the `x-amz-tagging` header value, encode `=` as `%3D` if your HTTP library
   doesn't.
 - ~`aws s3 cp`~ does not support setting S3 object tags.
 
-Jump to:
-[Installation](#installation)
-&bull;
-[Advanced Topics](#advanced-topics)
-&bull;
-[Testing](#testing)
+</details>
 
 ## How It Works
 
@@ -115,14 +139,58 @@ Just 41&nbsp;lines of JSON (two critical statements) in a resource control
 policy suffice to deny `s3:PutObject` requests if the bucket has a particular
 bucket tag and the requester has not set the required storage class (or the
 required object tag, if overrides are permitted). It works thanks to AWS
-features introduced in 2024 and 2025.
+features introduced between 2024 and 2026.
 
 <details>
   <summary>AWS feature announcements that made it possible...</summary>
 
 <br/>
 
- 1. S3 errors now mention the policy ARN. If users miss
+ 1. S3 now lets you change a bucket's default storage class from Standard to
+    Intelligent Tiering. This makes it unnecessary to modify code and scripts
+    to set the latter storage class when creating objects.
+
+    November,&nbsp;2026:
+    [Amazon S3 now supports setting S3 Intelligent-Tiering as the default storage class](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class)
+
+    - &#129668; Wish list: To prevent ambiguity, S3 should set the
+      `s3:x-amz-storage-class` condition key to the bucket's default storage
+      class when the corresponding header is missing from a `PUT` request and
+      the bucket's default storage class is `INTELLIGENT_TIERING`&nbsp;.
+      Otherwise, policies cannot distinguish between `STANDARD` and
+      `INTELLIGENT_TIERING` when the header is missing. S3 sets the
+      `s3:x-amz-server-side-encryption` condition key from the bucket's default
+      encryption configuration if the header corresponding to that condition
+      key is missing, for example.
+
+      My first suggestion would preserve the old property that a missing
+      `s3:x-amz-storage-class` condition key means `STANDARD` class, but
+      perhaps AWS's intention was to make changing a bucket's default storage
+      class transparent to existing policies. In that case, adding an
+      ~`s3:x-amz-default-storage-class`~ condition key to the context of any S3
+      request that involves a bucket would make it possible for new policies to
+      distinguish the two potential defaults, plus any future options.
+
+      My second suggestion solves another problem, but only in the short term.
+      With access to a bucket's default storage class, a policy could allow a
+      one-way change _from_ a particular storage class, rather than allowing
+      arbitrary two-way changes. As matters stand, allowing
+      `s3:PutBucketDefaultStorageClass` means allowing the default storage
+      class to be changed from any value to any value. An unnoticed change
+      could significantly increase costs.
+
+      With an ~`s3:x-amz-default-storage-class`~ condition key, the risk would
+      return as soon as AWS decided to support more than two default storage
+      class options. The key would reflect a property of the _resource_, but
+      yet another key would be needed to reflect a property of the _request_,
+      i.e., what the default storage class was being changed _to_.
+
+      Security experts will notice that AWS has added several S3 bucket
+      properties without making _changes_ available inside policies: default
+      encryption type, default KMS encryption key, attribute-based access
+      control, and now, default storage class. Refinement is needed.
+
+ 2. S3 errors now mention the policy ARN. If users miss
     "require-storage-class"... in the bucket's tag, an administrator knows
     exactly which policy to check in AWS&nbsp;Organizations because the error
     message mentions "a resource control policy:
@@ -143,7 +211,7 @@ features introduced in 2024 and 2025.
       would be self-explanatory! Dereferencing an RCP ARN requires privileges
       that most AWS users don't have.
 
- 2. With **attribute-based access control**, S3 now checks bucket tags when
+ 3. With **attribute-based access control**, S3 now checks bucket tags when
     authorizing requests. Users can _see_ the bucket tag, so they know the
     rules. A resource control policy won't break existing systems, because an
     existing bucket is excluded until it is tagged and its ABAC setting is
@@ -152,7 +220,7 @@ features introduced in 2024 and 2025.
     November,&nbsp;2025:
     [Amazon S3 now supports attribute-based access control](https://aws.amazon.com/about-aws/whats-new/2025/11/amazon-s3-attribute-based-access-control)
 
- 3. S3 errors mentioned the type of policy. If users missed
+ 4. S3 errors mentioned the type of policy. If users missed
     "require-storage-class"... in the bucket's tag, an administrator knew to
     check AWS&nbsp;Organizations because the error message mentioned "a
     resource control policy".
@@ -160,14 +228,14 @@ features introduced in 2024 and 2025.
     June,&nbsp;2025:
     [Amazon S3 extends additional context for HTTP 403 Access Denied error messages to AWS Organizations](https://aws.amazon.com/about-aws/whats-new/2025/06/amazon-s3-context-http-403-access-denied-error-message-aws-organizations)
 
- 4. One resource control policy can cover all S3 buckets in one or more AWS
+ 5. One resource control policy can cover all S3 buckets in one or more AWS
     accounts. It's no longer necessary to edit the bucket policy for each
     individual bucket and check for drift.
 
     November,&nbsp;2024:
     [Introducing resource control policies (RCPs) to centrally restrict access to AWS resources](https://aws.amazon.com/about-aws/whats-new/2024/11/resource-control-policies-restrict-access-aws-resources)
 
- 5. The `s3:x-amz-storage-class` condition key makes it possible to restrict
+ 6. The `s3:x-amz-storage-class` condition key makes it possible to restrict
     the storage class of new objects. At first, the available policy scopes
     were limited: a bucket policy affects only one bucket, and a named,
     customer-managed IAM policy can be attached to multiple roles, but only in
@@ -224,7 +292,7 @@ features introduced in 2024 and 2025.
 
       Select "Upload a template file", then select "Choose file" and navigate
       to a locally-saved copy of
-      [cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml](/../../blob/v1.1.0/cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml?raw=true)
+      [cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml](/../../blob/v2.0.0/cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml?raw=true)
       [right-click to save as...].
 
       On the next page, set:
@@ -246,7 +314,7 @@ features introduced in 2024 and 2025.
 
       ```terraform
       module "s3_require_intelligent_tiering" {
-        source = "git::https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git//terraform?ref=v1.1.0"
+        source = "git::https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git//terraform?ref=v2.0.0"
         # Reference a specific version from github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering/releases
         # Check that the release is immutable!
 
@@ -278,37 +346,41 @@ features introduced in 2024 and 2025.
     with full S3 permissions.
 
  6. [Create](https://console.aws.amazon.com/s3/bucket/create)
-    3&nbsp;"general purpose" S3 buckets. During creation, tag each bucket as
-    indicated. Under "Tags - optional", click "Add new tag".
+    2&nbsp;"general purpose" S3 buckets.
 
-    ||Bucket tag|
-    |:---:|:---|
-    |1|_No bucket tag_|
-    |2|`cost-s3-require-storage-class-intelligent-tiering`|
-    |3|`cost-s3-require-storage-class-intelligent-tiering-override-with-object-tag`|
+    While creating the second bucket,
+
+    - Under "Tags - optional", click "Add new tag" and tag the bucket as
+      indicated
+    - Under "Default storage class", select Intelligent Tiering
+
+    <br/>
+
+    ||Bucket tag|Default storage class|
+    |:---:|:---|:---|
+    |1|_No bucket tag_|_No change_ (Standard)|
+    |2|`cost-s3-require-storage-class-intelligent-tiering`|Intelligent Tiering|
 
  7. In the list of
     [buckets](https://console.aws.amazon.com/s3/buckets),
-    select each bucket in turn, open the "Properties" tab, and scroll down to
-    "Bucket ABAC". Click "Edit" and **enable ABAC. The RCP won't work unless
-    ABAC is enabled for the bucket**.
+    select each bucket in turn and open the "Properties" tab. Under "Bucket
+    ABAC", click "Edit" and **enable ABAC**. Do this for both buckets, for
+    meaningful testing.
 
- 8. Try to create 3&nbsp;objects in each of the 3&nbsp;buckets. During
-    creation, tag the objects as indicated. The table shows the expected result
-    for every bucket tag + storage class + object tag combination.
+ 8. Try to create 3&nbsp;objects in each bucket. The table shows the expected
+    result for every bucket tag + storage class combination.
 
-    |<a id="storage-class-and-tag-table"></a>Storage class &rarr;|Intelligent<br/>Tiering|Standard|Standard|
+    |Storage class &rarr;|Intelligent<br/>Tiering|Unset|Standard|
     |:---|:---:|:---:|:---:|
-    |**Object tag &rarr;**|_No&nbsp;object&nbsp;tag_|_No&nbsp;object&nbsp;tag_|`cost-s3-override-storage-class-intelligent-tiering`|
     |**Bucket tag &darr;**||||
     |_No bucket tag_|&check;|&check;|&check;|
-    |`cost-s3-require-storage-class-intelligent-tiering`|&check;|AccessDenied|AccessDenied|
-    |`cost-s3-require-storage-class-intelligent-tiering-override-with-object-tag`|&check;|AccessDenied|&check;|
+    |`cost-s3-require-storage-class-intelligent-tiering`|&check;|&check;|AccessDenied|
 
     You do not need to install or use the AWS command-line interface to test.
-    You can create objects in the AWS Console by selecting an S3 bucket and
-    clicking "Upload". Scroll down to the "Properties" section to change the
-    storage class or add an object tag.
+    You can create an S3 object from the AWS Console by selecting an S3 bucket,
+    clicking "Upload", clicking "Add files", and then selecting a small file of
+    your choice. To set the storage class, scroll down and open the
+    "Properties" section.
 
     <details>
       <summary>Sample AWS CLI commands...</summary>
@@ -317,14 +389,29 @@ features introduced in 2024 and 2025.
 
     I recommend using
     [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home).
-    The AWS CLI is pre-installed, AWS keeps it up-to-date for you, and there is
-    no need to obtain AWS credentials, whether long- or hopefully short-lived,
-    on your local computer.
+    The AWS CLI is pre-installed, and there is no need to obtain AWS
+    credentials, whether long- or hopefully short-lived, on your local
+    computer.
+
+    AWS keeps the CLI keeps it up-to-date for you, more or less. Even in
+    CloudShell, it's a good idea to check for an
+    [AWS CLI update](https://docs.aws.amazon.com/cli/latest/reference/update):
+
+    ```shell
+    sudo aws update
+
+    ```
+
+    Now, create a test file...
 
     ```shell
     cd /tmp
     echo 'Test data' > test.txt
+
     ```
+
+    ...and try copying it to your test buckets, with various storage class
+    settings...
 
     ```shell
     read -p 'Next S3 bucket: ' -e -r S3_BUCKET_NAME
@@ -332,14 +419,11 @@ features introduced in 2024 and 2025.
 
     ```shell
     #
-    # INTELLIGENT_TIERING untagged object
     aws s3 cp test.txt "s3://${S3_BUCKET_NAME}" --storage-class 'INTELLIGENT_TIERING'
     #
-    # STANDARD untagged object
-    aws s3 cp test.txt "s3://${S3_BUCKET_NAME}"
+    aws s3 cp test.txt "s3://${S3_BUCKET_NAME}" # Bucket default storage class
     #
-    # STANDARD tagged object
-    aws s3api put-object --body test.txt --bucket "${S3_BUCKET_NAME}" --key test.txt --tagging 'cost-s3-override-storage-class-intelligent-tiering='
+    aws s3 cp test.txt "s3://${S3_BUCKET_NAME}" --storage-class 'STANDARD'
     #
     aws s3 rm "s3://${S3_BUCKET_NAME}/test.txt"
 
@@ -356,14 +440,21 @@ features introduced in 2024 and 2025.
 
 ### Semantics
 
- 1. You must set the storage class _every time_
- 2. If the bucket has both bucket tags, you _can_ override
- 3. You can't apply the override tag for objects to a _bucket_
- 4. You can't disable ABAC unless you first remove the bucket tag
- 5. Lifecycle rules may still transition objects to other storage classes
- 6. You need permission to create objects in buckets; this can't _add_ any
+ 1. You must set the storage class _every time_, unless the required storage
+    class is `INTELLIGENT_TIERING` or `STANDARD`
+ 2. If the required storage class is `INTELLIGENT_TIERING` or `STANDARD`&nbsp;,
+    the bucket's default storage class must be the same, or you'll be able to
+    create objects in both storage classes
+ 3. If the bucket has both the strict and permissive bucket tags, you _can_
+    override
+ 4. You can't apply the override tag meant for objects to a _bucket_
+ 5. You can't disable ABAC unless you first remove the bucket tag
+ 6. You can't set the bucket's default storage class unless you first remove
+    the bucket tag
+ 7. Lifecycle rules may still transition objects to other storage classes
+ 8. You need permission to create objects in buckets; this can't _add_ any
     permissions
- 7. This can't control buckets in your AWS&nbsp;Organizations management
+ 9. This can't control buckets in your AWS&nbsp;Organizations management
     account
 
 <details>
@@ -371,40 +462,58 @@ features introduced in 2024 and 2025.
 
 <br/>
 
- 1. **Set the required storage class every time that you overwrite an object**
-    or that you create a new version. If the bucket tag permits overrides and
-    you want to override the required storage class, set the object tag every
-    time that you overwrite an object or that you create a new version.
- 2. **The permissive bucket tag wins out** over the strict bucket tag. If a
-    bucket has _both_ bucket tags, users _can_ override the required storage
-    class by setting the object tag. This interpretation avoids contradicting
-    what users _see_: ..."override-with-object-tag" in one of the two bucket
-    tags.
- 3. **You cannot apply the object tag to any bucket** with ABAC enabled.
+ 1. When it's necessary to explicitly specify a storage class, **set the
+    required storage class every time that you overwrite an object** or that
+    you create a new version.
+ 2. **The bucket's default storage class must match the required storage
+    class** whenever possible (&nbsp;`INTELLIGENT_TIERING` or
+    `STANDARD`&nbsp;). Whereas S3 sets the `s3:x-amz-server-side-encryption`
+    condition key based on a bucket's default encryption configuration when
+    the corresponding header is missing, S3 never sets the
+    `s3:x-amz-storage-class` condition key based on the bucket's default
+    storage class. In the past, a missing `s3:x-amz-storage-class` condition
+    key always meant `STANDARD`&nbsp;, but now the meaning depends on the
+    bucket's default storage class, which is unknown to the policy system.)
+ 3. **The permissive bucket tag wins out** over the strict bucket tag. If a
+    bucket has _both_ of these bucket tags, users _can_ override the required
+    storage class by setting the object tag. This interpretation avoids
+    contradicting what users _see_: ..."override-with-object-tag" in one of the
+    two bucket tags.
+ 4. **You cannot apply the object tag to any bucket** with ABAC enabled.
     Applying the _object_ tag to a _bucket_ has no effect, and could lead to
     confusion. Apply the `cost-s3-override-storage-class-intelligent-tiering`
     object tag to new objects when you want to override the required storage
     class in a bucket tagged with the permissive bucket tag,
     `cost-s3-require-storage-class-intelligent-tiering-override-with-object-tag`&nbsp;.
- 4. **Before disabling ABAC, you must remove the bucket tag.** Linking ABAC and
-    bucket tags this way allows delegating permission to enable ABAC without
-    necessarily delegating permission to _disable_ it. The section for the
-    optional
+ 5. **Before disabling ABAC, you must remove the bucket tag.** Linking ABAC and
+    a bucket tag in this way allows delegating permission to enable ABAC
+    without necessarily delegating permission to _disable_ it. The section for
+    the optional
     [service control policy](#service-control-policy)
     for protecting bucket tags explains how to take advantage of this feature.
     (The same
-    [s3:PutBucketAbac](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketAbac.html)
+    [s3:PutBucketAbac](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketAbac.html#AmazonS3-PutBucketAbac-request-Status)
     API action serves to enable or disable ABAC, and there is no
     [condition key](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazons3.html#amazons3-policy-keys)
     for checking a bucket's ABAC status, but a bucket tag condition passes only
     if ABAC is enabled.)
- 5. **Lifecycle rules may still transition objects or object versions to other
+ 6. **Before setting the default storage class, you must remove the bucket
+    tag.** Linking the default storage class setting and a bucket tag in this
+    way allows delegating permission to change the default storage class from
+    `STANDARD` to `INTELLIGENT_TIERING` without necessarily delegating
+    permission to change it back. (The same
+    [s3:PutBucketDefaultStorageClass](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketDefaultStorageClass.html#AmazonS3-PutBucketDefaultStorageClass-request-DefaultStorageClass)
+    API action serves to select `INTELLIGENT_TIERING` or `STANDARD`&nbsp;, and
+    there is no
+    [condition key](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazons3.html#amazons3-policy-keys)
+    for checking a bucket's default storage class.)
+ 7. **Lifecycle rules may still transition objects or object versions to other
     storage classes.** The RCP restricts only the _initial_ storage class.
     [S3 resource-based policies do not restrict lifecycle rules.](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html#:~:text=You%20can't%20use%20a%20bucket%20policy,S3%20Lifecycle%20rule.)
- 6. **The RCP cannot add permissions** that have been denied by another RCP or
+ 8. **The RCP cannot add permissions** that have been denied by another RCP or
     by an SCP, or that were never allowed by a role's attached or inline
     policies. The RCP works by _denying_ certain `s3:PutObject` requests.
- 7. **The RCP does not control S3 buckets in the management account.** RCPs
+ 9. **The RCP does not control S3 buckets in the management account.** RCPs
     never affect resources in the AWS&nbsp;Organizations management account.
 
 </details>
@@ -491,11 +600,12 @@ management account.
 The SCP offers two-way protection: Non-exempt roles can neither remove
 restrictions from S3 buckets nor place new restrictions on them. For one-way
 protection, that is, allowing non-exempt roles to enroll buckets but not to
-disenroll them, allow `s3:TagResource` but deny removal of the strict and
-permissive bucket tags. Thanks to the RCP, if the bucket tag can't be removed,
-ABAC can't be disabled.
+disenroll them, allow `s3:TagResource` but deny removal of either bucket tag.
+Thanks to the RCP, if the bucket tag can't be removed, ABAC can't be disabled.
 
-&#9888; The SCP does not prevent changing a bucket's default storage class between `STANDARD` and `INTELLIGENT_TIERING` using the [new AWS feature](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set). I expect to release an update that restricts this privilege, in December,&nbsp;2026.
+&#9888; The SCP does not prevent changing a bucket's default storage class
+between `STANDARD` and `INTELLIGENT_TIERING`&nbsp;. The _RCP_ prevents that
+while either bucket tag is present.
 
 </details>
 
@@ -508,7 +618,8 @@ ABAC can't be disabled.
 
 To support multiple concurrent installations, I have parameterized:
 
-- the required storage class
+- the required storage class (Leaving `INTELLIGENT_TIERING` unchanged gives a
+  "normal" installation; any other choice is a special case.)
 - all three tag keys
 - the name suffix for the RCP and SCP (It's the CloudFormation stack name, or
   the `rcp_scp_name_suffix` variable in the Terraform module.)
@@ -522,8 +633,6 @@ charge), or even in
 (very low storage price, two-step asynchronous retrieval). Or, perhaps you have
 a bucket whose objects are always frequently-accessed and short-lived, and you
 want to be sure they can only be created in `STANDARD` class.
-
-&#9888; If you create a CloudFormation stack or a Terraform module instance with the storage class set to `STANDARD`&nbsp;, and tag a bucket accordingly, do not set that bucket's default storage class to `INTELLIGENT_TIERING` using the [new AWS feature](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html#bucket-default-storage-class-set). Doing so would cause objects to be created in the `INTELLIGENT_TIERING` storage class when no storage class is specified, and this action would be allowed. As of December,&nbsp;2026, there is no way to avoid the inconsistency.
 
 </details>
 
@@ -541,9 +650,10 @@ please get in touch. This is part of what I do for a living.
 #### Specify the Storage Class in Code
 
 Before applying either the strict or permissive bucket tag to an existing S3
-bucket, be sure that all workflows have been updated to specify the required
-storage class when creating objects. This is not possible for workflows you
-don't control!
+bucket, be sure that all object creation workflows have been updated to specify
+the required storage class (unless all three
+[How to Use It](#how-to-use-it)
+steps will be completed). Some workflows might not be under your control!
 
 For a bucket that is the destination of a replication rule,
 [set the storage class in the replication rule](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-add-config.html#storage-class-configuration).
@@ -563,8 +673,8 @@ Other lifecycle rules, such as lifecycle _expiration_ rules, are fine.
 
 #### Update Bucket Tagging Policies and Code
 
-After ABAC has been enabled for the bucket, calling the old S3 bucket tagging
-methods will cause errors:
+After you enable ABAC for the bucket, calling the old S3 bucket tagging methods
+will cause errors:
 
 - ~PutBucketTagging~
 - ~DeleteBucketTagging~
@@ -635,6 +745,7 @@ The IAM role you use must:
 - have permission to:
   - create, tag, and delete S3 buckets
   - enable and disable attribute-based access control: `s3:PutBucketAbac`
+  - set the default storage class: `s3:PutBucketDefaultStorageClass`
   - create, tag, and delete S3 _objects_
 
 The test script also calls `sts:GetCallerIdentity`&nbsp;, which requires no
@@ -644,7 +755,7 @@ Test the RCP by running:
 
 ```shell
 cd /tmp
-git clone --branch 'v1.1.0' --depth 1 --config 'advice.detachedHead=false' \
+git clone --branch 'v2.0.0' --depth 1 --config 'advice.detachedHead=false' \
   'https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git'
 cd aws-rcp-s3-require-intelligent-tiering/test
 ./test-s3-storage-class-tag-rcp.bash
@@ -676,7 +787,7 @@ of the installation instructions.
 
  4. [Create a CloudFormation stack](https://console.aws.amazon.com/cloudformation/home?#/stacks/create)
     from
-    [test/test-scp-protect-s3-storage-class-tag.yaml](/../../blob/v1.1.0/test/test-scp-protect-s3-storage-class-tag.yaml?raw=true)&nbsp;.
+    [test/test-scp-protect-s3-storage-class-tag.yaml](/../../blob/v2.0.0/test/test-scp-protect-s3-storage-class-tag.yaml?raw=true)&nbsp;.
 
     - Copy and paste the **suggested stack name. Do not change it.** Creating
       more than one stack from this template is not supported.

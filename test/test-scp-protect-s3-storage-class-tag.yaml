@@ -152,7 +152,14 @@ Resources:
               - Effect: Allow
                 Action:
                   - logs:CreateLogGroup
-                Resource: !GetAtt LambdaFnLogGrp.Arn
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}"
+                # #  2027-04-26 scope   ARN suffix
+                # 1  Log group (parent) :log-group:${LogGroupName}
+                # 2  Log stream (child) :log-group:${LogGroupName}:log-stream:${LogStreamName}
+                # 3  All streams        :log-group:${LogGroupName}:log-stream:*
+                # 4  All streams, only  :log-group:${LogGroupName}:*
+                # As of 2026-12, !GetAtt AWS::Logs::LogGroup.Arn still returns
+                # 4, even though that form will stop covering the log group!
         - PolicyName: CloudWatchLogsWrite
           PolicyDocument:
             Version: "2012-10-17"
@@ -162,8 +169,7 @@ Resources:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
                 Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}:log-stream:*"
-                # !GetAtt LogGroup.Arn ends with :* instead of allowing us to
-                # append :log-stream:* to make a log stream ARN
+                # See comment under earliest logs:CreateLogGroup
         - PolicyName: LambdaInvoke
           PolicyDocument:
             Version: "2012-10-17"
@@ -193,7 +199,8 @@ Resources:
               - Effect: Allow
                 Action:
                   - logs:CreateLogGroup
-                Resource: !GetAtt LambdaFnLogGrp.Arn
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}"
+                # See comment under earliest logs:CreateLogGroup
         - PolicyName: CloudWatchLogsWrite
           PolicyDocument:
             Version: "2012-10-17"
@@ -203,8 +210,7 @@ Resources:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
                 Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}:log-stream:*"
-                # !GetAtt LogGroup.Arn ends with :* instead of allowing us to
-                # append :log-stream:* to make a log stream ARN
+                # See comment under earliest logs:CreateLogGroup
         - PolicyName: S3Write
           PolicyDocument:
             Version: "2012-10-17"
@@ -214,20 +220,11 @@ Resources:
                   - s3:TagResource
                   - s3:UntagResource
                   - s3:PutBucketAbac
-                  # OK to remove when cloudformation:UpdateResource is removed:
-                  - s3:GetBucketAbac
                 Resource:
                   - !Sub "arn:${AWS::Partition}:s3:::${S3Bucket01}"
                   - !Sub "arn:${AWS::Partition}:s3:::${S3Bucket02Abac}"
                   - !Sub "arn:${AWS::Partition}:s3:::${S3Bucket03AbacStrict}"
                   - !Sub "arn:${AWS::Partition}:s3:::${S3Bucket04AbacPermissive}"
-              - Sid: TempOverpermissionUntilLambdaBotoGetsS3PutBucketAbac
-                # See s3_put_bucket_abac in Python source code, below.
-                Effect: Allow
-                Action:
-                  - cloudformation:UpdateResource
-                  - cloudformation:GetResourceRequestStatus
-                Resource: "*"
 
   LambdaFnLogGrp:
     Type: AWS::Logs::LogGroup
@@ -251,7 +248,7 @@ Resources:
         ApplicationLogLevel: WARN
       Architectures:
         - arm64
-      Runtime: python3.14
+      Runtime: python3.15
       Environment:
         Variables:
           "TESTER_LAMBDA_FUNCTION_ARN": !GetAtt TesterLambdaFn.Arn
@@ -339,7 +336,7 @@ Resources:
       TracingConfig: { Mode: PassThrough }
       Architectures:
         - arm64
-      Runtime: python3.13
+      Runtime: python3.15
       Environment:
         Variables:
           "AWS_PARTITION": !Ref AWS::Partition
@@ -430,61 +427,14 @@ Resources:
 
           def s3_put_bucket_abac(s3_bucket_name, enable_abac):
               """Enable or disable ABAC for an S3 bucket, return response or exception
-
-              As of 2026-04, the Lambda Python 3.14 runtime bundles boto3 v1.40.4
-              (2025-08-06), which predates the introduction of attribute-based access
-              control for S3 buckets (2025-11-20). Rather than require users to build a
-              Lambda bundle, and give up AWS's secure, automatic patching, I use
-              CloudControl temporarily.
-
-              https://github.com/boto/botocore/releases/tag/1.40.4
-              https://aws.amazon.com/about-aws/whats-new/2025/11/amazon-s3-attribute-based-access-control
-              https://docs.aws.amazon.com/lambda/latest/dg/runtimes-update.html#runtime-management-controls
-              https://docs.aws.amazon.com/cloudcontrolapi/latest/userguide/resource-operations-update.html
               """
-              request_token = ""
-              try:
-                  # For future use (and reduce TesterLambdaFnRole permissions):
-                  # response = get_aws_client("s3").put_bucket_abac(
-                  #     Bucket=s3_bucket_name,
-                  #     AbacStatus={
-                  #         "Status": "Enabled" if enable_abac else "Disabled"
-                  #     }
-                  # )
-
-                  response = get_aws_client("cloudcontrol").update_resource(
-                      TypeName="AWS::S3::Bucket",
-                      Identifier=s3_bucket_name,
-                      PatchDocument=json.dumps([{
-                          "op": "replace",
-                          "path": "AbacStatus",
-                          "value": "Enabled" if enable_abac else "Disabled"
-                      }])
-                  )
-                  request_token = (
-                      response.get("ProgressEvent", {}).get("RequestToken", "")
-                  )
-                  waiter = get_aws_client("cloudcontrol").get_waiter(
-                      "resource_request_success"
-                  )
-                  waiter.wait(
-                      RequestToken=request_token,
-                      WaiterConfig={
-                          "Delay": 5,  # Seconds
-                          "MaxAttempts": 18  # 5 * 18 = 45 seconds; note Lambda Timeout
-                      }
-                  )
-              except botocore.exceptions.WaiterError as waiter_exception:
-                  if (
-                      "Waiter encountered a terminal failure state"
-                      not in str(waiter_exception)
-                  ):
-                      raise
-              # No other normal errors expected
-
-              return get_aws_client("cloudcontrol").get_resource_request_status(
-                  RequestToken=request_token
-              )  # No normal error expected
+              return get_aws_client("s3").put_bucket_abac(
+                  Bucket=s3_bucket_name,
+                  AbacStatus={
+                      "Status": "Enabled" if enable_abac else "Disabled"
+                  }
+              )
+              # No normal error expected
 
 
           def s3_tag_untag_resource(kwargs_base, tag_key, tag_value=None):
@@ -705,24 +655,16 @@ Resources:
                           s3_bucket, 0.6, True, expected_allow=SCP_OFF
                       )
                       assess_s3_put_bucket_abac_response(
-                          s3_bucket, 0.7, False, expected_allow=True
+                          s3_bucket, 0.7, False, expected_allow=SCP_OFF
                       )
-
-                      # TEST-1.7 passes in spite of the SCP! CloudControl
-                      # treats disabling ABAC as a success (idempotence?) if ABAC
-                      # was already disabled. After AWS updates boto3 in the
-                      # Python Lambda runtime and CloudControl can be replaced with
-                      # s3.put_bucket_abc , change expected_allow to SCP_OFF .
 
                   case 2:
                       assess_s3_put_bucket_abac_response(
                           s3_bucket, 0.7, False, expected_allow=SCP_OFF
                       )
                       assess_s3_put_bucket_abac_response(
-                          s3_bucket, 0.8, True, expected_allow=True
+                          s3_bucket, 0.8, True, expected_allow=SCP_OFF
                       )
-
-                      # TEST-2.8 passes in spite of the SCP! See above.
 
                   case 3:
                       assess_s3_tag_bucket_response(
