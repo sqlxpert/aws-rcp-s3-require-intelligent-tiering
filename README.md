@@ -354,6 +354,8 @@ features introduced in 2024 and 2025.
       indicated
     - Under "Default storage class", select Intelligent Tiering
 
+    <br/>
+
     ||Bucket tag|Default storage class|
     |:---:|:---|:---|
     |1|_No bucket tag_|_No change_ (Standard)|
@@ -447,8 +449,7 @@ features introduced in 2024 and 2025.
     override
  4. You can't apply the override tag meant for objects to a _bucket_
  5. You can't disable ABAC unless you first remove the bucket tag
- 6. If the required storage class is `INTELLIGENT_TIERING` or `STANDARD`&nbsp;,
-    you can't set the bucket's default storage class unless you first remove
+ 6. You can't set the bucket's default storage class unless you first remove
     the bucket tag
  7. Lifecycle rules may still transition objects to other storage classes
  8. You need permission to create objects in buckets; this can't _add_ any
@@ -497,11 +498,10 @@ features introduced in 2024 and 2025.
     for checking a bucket's ABAC status, but a bucket tag condition passes only
     if ABAC is enabled.)
  6. **Before setting the default storage class, you must remove the bucket
-    tag** if the required storage class is `INTELLIGENT_TIERING` or
-    `STANDARD`&nbsp;. Linking the default storage class setting and a bucket
-    tag in this way allows delegating permission to change the default storage
-    class from `STANDARD` to `INTELLIGENT_TIERING` without necessarily
-    delegating permission to change it back. (The same
+    tag.** Linking the default storage class setting and a bucket tag in this
+    way allows delegating permission to change the default storage class from
+    `STANDARD` to `INTELLIGENT_TIERING` without necessarily delegating
+    permission to change it back. (The same
     [s3:PutBucketDefaultStorageClass](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketDefaultStorageClass.html#AmazonS3-PutBucketDefaultStorageClass-request-DefaultStorageClass)
     API action serves to select `INTELLIGENT_TIERING` or `STANDARD`&nbsp;, and
     there is no

@@ -169,6 +169,7 @@ Resources:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
                 Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}:log-stream:*"
+                # See comment under earliest logs:CreateLogGroup
         - PolicyName: LambdaInvoke
           PolicyDocument:
             Version: "2012-10-17"
@@ -198,7 +199,8 @@ Resources:
               - Effect: Allow
                 Action:
                   - logs:CreateLogGroup
-                Resource: !GetAtt LambdaFnLogGrp.Arn
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}"
+                # See comment under earliest logs:CreateLogGroup
         - PolicyName: CloudWatchLogsWrite
           PolicyDocument:
             Version: "2012-10-17"
@@ -208,8 +210,7 @@ Resources:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
                 Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LambdaFnLogGrp}:log-stream:*"
-                # !GetAtt LogGroup.Arn ends with :* instead of allowing us to
-                # append :log-stream:* to make a log stream ARN
+                # See comment under earliest logs:CreateLogGroup
         - PolicyName: S3Write
           PolicyDocument:
             Version: "2012-10-17"
@@ -335,7 +336,7 @@ Resources:
       TracingConfig: { Mode: PassThrough }
       Architectures:
         - arm64
-      Runtime: python3.13
+      Runtime: python3.15
       Environment:
         Variables:
           "AWS_PARTITION": !Ref AWS::Partition
@@ -654,24 +655,16 @@ Resources:
                           s3_bucket, 0.6, True, expected_allow=SCP_OFF
                       )
                       assess_s3_put_bucket_abac_response(
-                          s3_bucket, 0.7, False, expected_allow=True
+                          s3_bucket, 0.7, False, expected_allow=SCP_OFF
                       )
-
-                      # TEST-1.7 passes in spite of the SCP! CloudControl
-                      # treats disabling ABAC as a success (idempotence?) if ABAC
-                      # was already disabled. After AWS updates boto3 in the
-                      # Python Lambda runtime and CloudControl can be replaced with
-                      # s3.put_bucket_abc , change expected_allow to SCP_OFF .
 
                   case 2:
                       assess_s3_put_bucket_abac_response(
                           s3_bucket, 0.7, False, expected_allow=SCP_OFF
                       )
                       assess_s3_put_bucket_abac_response(
-                          s3_bucket, 0.8, True, expected_allow=True
+                          s3_bucket, 0.8, True, expected_allow=SCP_OFF
                       )
-
-                      # TEST-2.8 passes in spite of the SCP! See above.
 
                   case 3:
                       assess_s3_tag_bucket_response(
