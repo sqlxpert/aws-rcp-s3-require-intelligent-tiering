@@ -139,7 +139,7 @@ Just 41&nbsp;lines of JSON (two critical statements) in a resource control
 policy suffice to deny `s3:PutObject` requests if the bucket has a particular
 bucket tag and the requester has not set the required storage class (or the
 required object tag, if overrides are permitted). It works thanks to AWS
-features introduced in 2024 and 2025.
+features introduced between 2024 and 2026.
 
 <details>
   <summary>AWS feature announcements that made it possible...</summary>
@@ -167,7 +167,7 @@ features introduced in 2024 and 2025.
       `s3:x-amz-storage-class` condition key means `STANDARD` class, but
       perhaps AWS's intention was to make changing a bucket's default storage
       class transparent to existing policies. In that case, adding an
-      ~`s3:x-amz-default-storage-clas~`~ condition key to the context of any S3
+      ~`s3:x-amz-default-storage-class`~ condition key to the context of any S3
       request that involves a bucket would make it possible for new policies to
       distinguish the two potential defaults, plus any future options.
 
@@ -186,7 +186,7 @@ features introduced in 2024 and 2025.
       i.e., what the default storage class was being changed _to_.
 
       Security experts will notice that AWS has added several S3 bucket
-      properties without making _changes_ available to policies: default
+      properties without making _changes_ available inside policies: default
       encryption type, default KMS encryption key, attribute-based access
       control, and now, default storage class. Refinement is needed.
 
