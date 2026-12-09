@@ -74,7 +74,7 @@ Jump to:
 ### Strict Bucket Tag
 
 <details>
-  <summary>If your required storage class is not Intelligent Tiering or Standard...</summary>
+  <summary>If your required storage class is not Intelligent Tiering...</summary>
 
 <br/>
 
