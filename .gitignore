@@ -20,7 +20,7 @@
 !terraform*/LICENSE*.md
 !terraform*/README.md
 !terraform*/*.hcl
-!terraform*/l*.tf
+!terraform*/*.tf
 
 !test/
 !test/shellcheckrc
