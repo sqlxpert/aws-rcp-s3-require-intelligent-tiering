@@ -93,6 +93,9 @@ must be enabled for the bucket.
 |`StorageClass="GLACIER_IR"`|`client("s3").put_object()`<br/>or the equivalent in other AWS SDKs|
 |`x-amz-storage-class: GLACIER_IR`|`PutObject`|
 
+- If the required storage class and the bucket's default storage class are both
+  `STANDARD`&nbsp;, specifying the storage class here is optional.
+
 </details>
 
 ### Object Tag Override
@@ -292,7 +295,7 @@ features introduced between 2024 and 2026.
 
       Select "Upload a template file", then select "Choose file" and navigate
       to a locally-saved copy of
-      [cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml](/../../blob/v2.0.0/cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml?raw=true)
+      [cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml](/../../blob/v2.0.1/cloudformation/aws-rcp-s3-require-intelligent-tiering.yaml?raw=true)
       [right-click to save as...].
 
       On the next page, set:
@@ -314,7 +317,7 @@ features introduced between 2024 and 2026.
 
       ```terraform
       module "s3_require_intelligent_tiering" {
-        source = "git::https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git//terraform?ref=v2.0.0"
+        source = "git::https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git//terraform?ref=v2.0.1"
         # Reference a specific version from github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering/releases
         # Check that the release is immutable!
 
@@ -393,9 +396,13 @@ features introduced between 2024 and 2026.
     credentials, whether long- or hopefully short-lived, on your local
     computer.
 
-    AWS keeps the CLI keeps it up-to-date for you, more or less. Even in
-    CloudShell, it's a good idea to check for an
-    [AWS CLI update](https://docs.aws.amazon.com/cli/latest/reference/update):
+    AWS keeps the CLI up-to-date for you, more or less. Even with CloudShell,
+    it's a good idea to consult
+    [AWS security bulletins](https://aws.amazon.com/security/security-bulletins)
+    and
+    [AWS CLI release notes](https://github.com/aws/aws-cli/blob/v2/CHANGELOG.rst),
+    then check for an
+    [AWS CLI update](https://docs.aws.amazon.com/cli/latest/reference/update).
 
     ```shell
     sudo aws update
@@ -634,6 +641,13 @@ charge), or even in
 a bucket whose objects are always frequently-accessed and short-lived, and you
 want to be sure they can only be created in `STANDARD` class.
 
+If you use the optional service control policy, be aware that the SCPs created
+by multiple installations duplicate the restriction on enabling/disabling
+attribute-based access control for arbitrary S3 buckets. Make sure that all
+installations reference the same exempt role or that, when you disable or
+detach the SCP created by one installation, you do the same for the SCPs
+created by all installations.
+
 </details>
 
 ### Existing Buckets
@@ -730,9 +744,9 @@ The test script assumes that you have already run:
 
 I recommend using
 [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home)
-as an alternative. The AWS CLI is pre-installed, AWS keeps it up-to-date for
-you, and there is no need to obtain AWS credentials, whether long- or hopefully
-short-lived, on your local computer.
+as an alternative. The AWS CLI is pre-installed, and there is no need to obtain
+AWS credentials, whether long- or hopefully short-lived, on your local
+computer. You may have to update the AWS CLI, even in CloudShell.
 
 The IAM role you use must:
 
@@ -751,11 +765,24 @@ The IAM role you use must:
 The test script also calls `sts:GetCallerIdentity`&nbsp;, which requires no
 explicit permission.
 
+Check
+[AWS security bulletins](https://aws.amazon.com/security/security-bulletins)
+and
+[AWS CLI release notes](https://github.com/aws/aws-cli/blob/v2/CHANGELOG.rst),
+then
+[install or update](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+the AWS CLI. In CloudShell, run:
+
+```shell
+sudo aws update
+
+```
+
 Test the RCP by running:
 
 ```shell
 cd /tmp
-git clone --branch 'v2.0.0' --depth 1 --config 'advice.detachedHead=false' \
+git clone --branch 'v2.0.1' --depth 1 --config 'advice.detachedHead=false' \
   'https://github.com/sqlxpert/aws-rcp-s3-require-intelligent-tiering.git'
 cd aws-rcp-s3-require-intelligent-tiering/test
 ./test-s3-storage-class-tag-rcp.bash
@@ -787,7 +814,7 @@ of the installation instructions.
 
  4. [Create a CloudFormation stack](https://console.aws.amazon.com/cloudformation/home?#/stacks/create)
     from
-    [test/test-scp-protect-s3-storage-class-tag.yaml](/../../blob/v2.0.0/test/test-scp-protect-s3-storage-class-tag.yaml?raw=true)&nbsp;.
+    [test/test-scp-protect-s3-storage-class-tag.yaml](/../../blob/v2.0.1/test/test-scp-protect-s3-storage-class-tag.yaml?raw=true)&nbsp;.
 
     - Copy and paste the **suggested stack name. Do not change it.** Creating
       more than one stack from this template is not supported.

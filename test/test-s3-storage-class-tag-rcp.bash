@@ -93,7 +93,11 @@ printf '\n'
 
 trap general_error INT EXIT
 
-sudo aws update  # Possibly required for s3api put-bucket-default-storage-class
+# sudo aws update
+# Left to user; possibly required for s3api put-bucket-default-storage-class
+# See also:
+# https://aws.amazon.com/security/security-bulletins
+# https://github.com/aws/aws-cli/blob/v2/CHANGELOG.rst
 
 timestamp=$( date --utc '+%s' )  # Seconds since start of 1970
 aws_account_id=$( aws sts get-caller-identity --query 'Account' --output text )
